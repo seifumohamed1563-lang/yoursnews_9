@@ -171,11 +171,11 @@ export function HomeView({
           <button
             type="button"
             onClick={() => onOpenArticle(breaking[0])}
-            className="flex items-center gap-3 text-left min-w-0 flex-1 group"
+            className="flex items-center gap-3 text-left min-w-0 flex-1 group min-h-[40px]"
           >
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-rose-300 shrink-0">
-              <span className="w-2 h-2 rounded-full bg-rose-400 animate-pulse" />
-              Breaking
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-rose-300 shrink-0 whitespace-nowrap">
+              <Radio className="w-3.5 h-3.5" />
+              <span>Breaking</span>
             </span>
             <span className="text-sm font-semibold truncate group-hover:underline">
               {breaking[0].title}
@@ -184,7 +184,7 @@ export function HomeView({
           <button
             type="button"
             onClick={() => onNavigate('world-news', { category: 'breaking' })}
-            className="text-xs font-mono text-rose-200 hover:text-white inline-flex items-center gap-1 shrink-0 self-end sm:self-center"
+            className="text-xs font-mono text-rose-200 hover:text-white inline-flex items-center gap-1 shrink-0 self-end sm:self-center whitespace-nowrap min-h-[36px]"
           >
             <span>All breaking ({breaking.length})</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -246,7 +246,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onNavigate('live-tv')}
-              className="min-h-[40px] px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[42px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <span>Open Live TV</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -262,12 +262,12 @@ export function HomeView({
                   key={ch.id}
                   type="button"
                   onClick={() => onOpenLiveChannel(ch.id)}
-                  className="text-left p-4 rounded-2xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 space-y-2 transition-all"
+                  className="text-left p-4 rounded-2xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 space-y-2 transition-colors"
                 >
                   <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="inline-flex items-center gap-1.5 font-bold text-rose-600 dark:text-rose-400">
-                      <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                      LIVE {ch.format.toUpperCase()}
+                    <span className="inline-flex items-center gap-1 font-bold text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                      <Radio className="w-3.5 h-3.5" />
+                      <span>LIVE {ch.format.toUpperCase()}</span>
                     </span>
                     <Play className="w-3.5 h-3.5 text-rose-500" />
                   </div>
@@ -331,7 +331,7 @@ export function HomeView({
                     {m.league}
                   </span>
                   <span
-                    className={`font-bold uppercase shrink-0 ${
+                    className={`font-bold uppercase shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
                       m.status === 'live'
                         ? 'text-emerald-600 dark:text-emerald-400'
                         : m.status === 'completed'
@@ -339,7 +339,8 @@ export function HomeView({
                         : 'text-amber-600 dark:text-amber-400'
                     }`}
                   >
-                    {m.status === 'live' ? `● ${m.statusLabel}` : m.statusLabel}
+                    {m.status === 'live' && <Radio className="w-3 h-3" />}
+                    <span>{m.statusLabel}</span>
                   </span>
                 </div>
 
@@ -403,10 +404,10 @@ export function HomeView({
                 key={sport.slug}
                 type="button"
                 onClick={() => onNavigate('other-sports', { sportSlug: sport.slug })}
-                className="min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 flex items-center gap-2"
+                className="min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 text-xs font-semibold text-stone-800 dark:text-stone-200 whitespace-nowrap shrink-0 flex items-center gap-1.5"
               >
                 {sport.hasLiveScoreboard && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <Radio className="w-3.5 h-3.5 text-emerald-500" />
                 )}
                 <span>{sport.name}</span>
               </button>

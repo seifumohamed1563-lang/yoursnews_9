@@ -1,5 +1,6 @@
-import { Award, Calendar, ExternalLink, Star, Users, X } from 'lucide-react';
-import { useState } from 'react';
+import { Award, Calendar, ExternalLink, Radio, Star, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { safeExternalUrl } from '../services/urlSafety';
 import type { FavoriteTeam, FootballMatch } from '../types';
 
 interface MatchDetailModalProps {
@@ -20,7 +21,25 @@ export function MatchDetailModal({
   const [tab, setTab] = useState<'timeline' | 'stats' | 'profiles'>('timeline');
   const [selectedTeamSide, setSelectedTeamSide] = useState<'home' | 'away'>('home');
 
+  useEffect(() => {
+    setTab('timeline');
+    setSelectedTeamSide('home');
+  }, [match?.id]);
+
+  useEffect(() => {
+    if (!match) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [match, onClose]);
+
   if (!match) return null;
+
+  const safeMatchUrl = safeExternalUrl(match.matchUrl);
+  const safeHomeLogo = safeExternalUrl(match.homeTeam.logoUrl);
+  const safeAwayLogo = safeExternalUrl(match.awayTeam.logoUrl);
 
   const homeFav = favoriteTeamIds.has(match.homeTeam.id);
   const awayFav = favoriteTeamIds.has(match.awayTeam.id);
@@ -88,7 +107,7 @@ export function MatchDetailModal({
           <div className="rounded-2xl bg-stone-50 dark:bg-black/30 border border-stone-200 dark:border-white/10 p-5">
             <div className="text-center mb-3">
               <span
-                className={`text-xs font-mono font-bold uppercase tracking-wider ${
+                className={`inline-flex items-center justify-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider ${
                   match.status === 'live'
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : match.status === 'completed'
@@ -96,16 +115,20 @@ export function MatchDetailModal({
                     : 'text-amber-600 dark:text-amber-400'
                 }`}
               >
-                {match.status === 'live' ? `● LIVE · ${match.statusLabel}` : match.statusLabel}
+                {match.status === 'live' && <Radio className="w-3.5 h-3.5" />}
+                <span>
+                  {match.status === 'live' ? `LIVE · ${match.statusLabel}` : match.statusLabel}
+                </span>
               </span>
             </div>
 
             <div className="grid grid-cols-11 items-center gap-2">
               <div className="col-span-4 flex flex-col items-center text-center gap-2">
-                {match.homeTeam.logoUrl ? (
+                {safeHomeLogo ? (
                   <img
-                    src={match.homeTeam.logoUrl}
+                    src={safeHomeLogo}
                     alt={match.homeTeam.name}
+                    referrerPolicy="no-referrer"
                     className="w-11 h-11 object-contain"
                   />
                 ) : (
@@ -126,7 +149,7 @@ export function MatchDetailModal({
                       league: match.league,
                     })
                   }
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border ${
+                  className={`min-h-[40px] px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border whitespace-nowrap ${
                     homeFav
                       ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-300'
                       : 'border-stone-200 dark:border-white/10 text-stone-500 dark:text-stone-400'
@@ -153,10 +176,11 @@ export function MatchDetailModal({
               </div>
 
               <div className="col-span-4 flex flex-col items-center text-center gap-2">
-                {match.awayTeam.logoUrl ? (
+                {safeAwayLogo ? (
                   <img
-                    src={match.awayTeam.logoUrl}
+                    src={safeAwayLogo}
                     alt={match.awayTeam.name}
+                    referrerPolicy="no-referrer"
                     className="w-11 h-11 object-contain"
                   />
                 ) : (
@@ -177,7 +201,7 @@ export function MatchDetailModal({
                       league: match.league,
                     })
                   }
-                  className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border ${
+                  className={`min-h-[40px] px-3 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 border whitespace-nowrap ${
                     awayFav
                       ? 'border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-300'
                       : 'border-stone-200 dark:border-white/10 text-stone-500 dark:text-stone-400'
@@ -355,9 +379,9 @@ export function MatchDetailModal({
             </div>
           )}
 
-          {match.matchUrl && (
+          {safeMatchUrl && (
             <a
-              href={match.matchUrl}
+              href={safeMatchUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full min-h-[44px] rounded-xl border border-stone-200 dark:border-white/15 bg-stone-50 dark:bg-white/5 hover:border-rose-500/40 text-xs font-semibold text-stone-800 dark:text-stone-200 inline-flex items-center justify-center gap-2"

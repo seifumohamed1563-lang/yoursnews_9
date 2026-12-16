@@ -613,6 +613,19 @@ export async function getFootballStandings(leagueSlug: string): Promise<Standing
   };
 }
 
+function decodeSportEntities(input: string): string {
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function fetchSportRssDispatches(sportSlug: string, sportName: string): Promise<SportFeedItem[]> {
   const url = SPORT_RSS_MAP[sportSlug] || SPORT_RSS_MAP.other;
   try {
@@ -624,23 +637,26 @@ async function fetchSportRssDispatches(sportSlug: string, sportName: string): Pr
     const xml = await res.text();
     const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? [];
     return items.slice(0, 12).map((blk, idx) => {
-      const title = (blk.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '')
-        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-        .replace(/<[^>]+>/g, '')
-        .trim();
-      const desc = (blk.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '')
-        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-        .replace(/<[^>]+>/g, '')
-        .trim();
-      const link = (blk.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '').trim();
+      const title = decodeSportEntities(blk.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '');
+      const desc = decodeSportEntities(blk.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '');
+      const rawLink = (blk.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '').trim();
+      let safeLink = 'https://www.bbc.com/sport';
+      try {
+        const parsed = new URL(rawLink);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          safeLink = parsed.href;
+        }
+      } catch {
+        // fallback
+      }
       const pubDate = (blk.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || '').trim();
       const iso = pubDate && !Number.isNaN(new Date(pubDate).getTime()) ? new Date(pubDate).toISOString() : new Date().toISOString();
       return {
-        id: `sp_${sportSlug}_${idx}_${link.slice(-8)}`,
+        id: `sp_${sportSlug}_${idx}_${safeLink.slice(-8)}`,
         sport: sportName,
         title: title || `${sportName} Update`,
         summary: desc || title,
-        url: link || 'https://www.bbc.com/sport',
+        url: safeLink,
         publishedAt: iso,
         sourceName: 'BBC Sport',
       };

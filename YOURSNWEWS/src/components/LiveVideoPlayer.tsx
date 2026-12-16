@@ -15,6 +15,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { safeEmbedUrl, safeExternalUrl } from '../services/urlSafety';
 import type { LiveMediaChannel } from '../types';
 
 interface LiveVideoPlayerProps {
@@ -73,7 +74,7 @@ export function LiveVideoPlayer({
       return;
     }
 
-    const streamUrl = channel.streamUrl;
+    const streamUrl = safeExternalUrl(channel.streamUrl);
     const videoEl = videoRef.current;
     if (!streamUrl || !videoEl) {
       setErrorMsg('Authorized stream URL is currently unavailable.');
@@ -219,6 +220,9 @@ export function LiveVideoPlayer({
     );
   }
 
+  const safeOfficialUrl = safeExternalUrl(channel.officialUrl);
+  const safeYoutubeEmbed = safeEmbedUrl(channel.embedUrl);
+
   // Broadcaster legal portal (never circumvents restrictions)
   if (channel.format === 'broadcaster') {
     return (
@@ -235,15 +239,17 @@ export function LiveVideoPlayer({
             {channel.description} Official rights holders require playback on their authorized broadcast platform.
           </p>
         </div>
-        <a
-          href={channel.officialUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="min-h-[44px] px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
-        >
-          <span>Watch on {channel.broadcasterName}</span>
-          <ExternalLink className="w-4 h-4" />
-        </a>
+        {safeOfficialUrl && (
+          <a
+            href={safeOfficialUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[44px] px-5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+          >
+            <span>Watch on {channel.broadcasterName}</span>
+            <ExternalLink className="w-4 h-4" />
+          </a>
+        )}
       </div>
     );
   }
@@ -256,10 +262,10 @@ export function LiveVideoPlayer({
         className="rounded-3xl overflow-hidden bg-black border border-stone-200 dark:border-white/15 shadow-xl"
       >
         <div className="relative aspect-video bg-black">
-          {channel.embedUrl ? (
+          {safeYoutubeEmbed ? (
             <iframe
               key={`${channel.id}_${attempt}`}
-              src={channel.embedUrl}
+              src={safeYoutubeEmbed}
               title={channel.name}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
@@ -275,20 +281,22 @@ export function LiveVideoPlayer({
                 <button
                   type="button"
                   onClick={handleRetry}
-                  className="min-h-[40px] px-4 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Retry Check</span>
                 </button>
-                <a
-                  href={channel.officialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-[40px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold inline-flex items-center gap-1.5"
-                >
-                  <span>Visit Official Channel</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                {safeOfficialUrl && (
+                  <a
+                    href={safeOfficialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-semibold inline-flex items-center gap-1.5"
+                  >
+                    <span>Visit Official Channel</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
             </div>
           )}
@@ -327,15 +335,17 @@ export function LiveVideoPlayer({
                 <Maximize2 className="w-4 h-4" />
               )}
             </button>
-            <a
-              href={channel.officialUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-[36px] px-3 rounded-lg bg-white/10 hover:bg-white/20 inline-flex items-center gap-1"
-            >
-              <span>Official</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
+            {safeOfficialUrl && (
+              <a
+                href={safeOfficialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[40px] px-3 rounded-lg bg-white/10 hover:bg-white/20 inline-flex items-center gap-1"
+              >
+                <span>Official</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
           </div>
         </div>
       </div>
@@ -380,15 +390,17 @@ export function LiveVideoPlayer({
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Retry Stream</span>
               </button>
-              <a
-                href={channel.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[42px] px-4 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5"
-              >
-                <span>Open Broadcaster Site</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              {safeOfficialUrl && (
+                <a
+                  href={safeOfficialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold inline-flex items-center gap-1.5"
+                >
+                  <span>Open Broadcaster Site</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </div>
           </div>
         )}
@@ -432,8 +444,8 @@ export function LiveVideoPlayer({
 
           <div className="hidden sm:flex items-center gap-2 ml-2 min-w-0">
             <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase text-rose-400">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-              LIVE
+              <Radio className="w-3.5 h-3.5" />
+              <span>LIVE</span>
             </span>
             <span className="text-xs font-semibold truncate">{channel.name}</span>
           </div>

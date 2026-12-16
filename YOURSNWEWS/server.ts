@@ -131,6 +131,12 @@ async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '512kb' }));
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
+    next();
+  });
 
   const generalLimiter = createRateLimiter({
     windowMs: 60_000,
@@ -144,6 +150,10 @@ async function startServer() {
   });
 
   app.use('/api', generalLimiter);
+  app.use(['/api/auth', '/api/user'], (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     const hasGNews = Boolean(process.env.GNEWS_API_KEY?.trim());

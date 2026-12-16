@@ -1,6 +1,7 @@
-import { Bookmark, Clock, ExternalLink, Newspaper, Share2 } from 'lucide-react';
-import { useState } from 'react';
+import { Bookmark, Clock, ExternalLink, Newspaper, Radio, Share2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { NEWS_REGIONS } from '../data/options';
+import { safeExternalUrl } from '../services/urlSafety';
 import type { NewsArticle } from '../types';
 
 interface NewsCardProps {
@@ -35,21 +36,30 @@ export function NewsCard({
   const [imgFailed, setImgFailed] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    setImgFailed(false);
+    setCopied(false);
+  }, [article.id]);
+
+  const safeUrl = safeExternalUrl(article.url);
+  const safeImg = safeExternalUrl(article.imageUrl);
+
   const regionLabel =
     NEWS_REGIONS.find((r) => r.id === article.region)?.label || article.region;
 
   const handleShare = async (e: React.MouseEvent) => {
     e.stopPropagation();
+    const shareTarget = safeUrl || window.location.href;
     try {
       if (navigator.share) {
         await navigator.share({
           title: article.title,
           text: article.summary,
-          url: article.url,
+          url: shareTarget,
         });
         return;
       }
-      await navigator.clipboard.writeText(article.url);
+      await navigator.clipboard.writeText(shareTarget);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -110,13 +120,14 @@ export function NewsCard({
       >
         <div className="grid md:grid-cols-12">
           <div className="md:col-span-7 relative bg-stone-900 min-h-[220px] sm:min-h-[280px]">
-            {article.imageUrl && !imgFailed ? (
+            {safeImg && !imgFailed ? (
               <img
-                src={article.imageUrl}
+                src={safeImg}
                 alt={article.title}
                 loading="eager"
+                referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-stone-900 via-[#151925] to-rose-950/60 p-8">
@@ -129,8 +140,8 @@ export function NewsCard({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                 {article.isBreaking && (
-                  <span className="inline-flex items-center gap-1.5 text-rose-600 dark:text-rose-400 font-bold uppercase tracking-wider">
-                    <span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse" />
+                  <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-bold uppercase tracking-wider whitespace-nowrap">
+                    <Radio className="w-3.5 h-3.5" />
                     Breaking
                   </span>
                 )}
@@ -182,16 +193,18 @@ export function NewsCard({
                 >
                   <Share2 className="w-4 h-4" />
                 </button>
-                <a
-                  href={article.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label={`Open original article at ${article.sourceName}`}
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-stone-500 hover:text-rose-600 dark:text-stone-400 dark:hover:text-rose-400"
-                >
-                  <ExternalLink className="w-4 h-4" />
-                </a>
+                {safeUrl && (
+                  <a
+                    href={safeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    aria-label={`Open original article at ${article.sourceName}`}
+                    className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-stone-500 hover:text-rose-600 dark:text-stone-400 dark:hover:text-rose-400"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -203,17 +216,18 @@ export function NewsCard({
   return (
     <article
       onClick={() => onOpenArticle(article)}
-      className="group cursor-pointer flex flex-col justify-between rounded-2xl overflow-hidden bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 transition-all"
+      className="group cursor-pointer flex flex-col justify-between rounded-2xl overflow-hidden bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 transition-colors"
     >
       <div>
         <div className="relative aspect-[16/9] bg-stone-100 dark:bg-black/40 overflow-hidden">
-          {article.imageUrl && !imgFailed ? (
+          {safeImg && !imgFailed ? (
             <img
-              src={article.imageUrl}
+              src={safeImg}
               alt={article.title}
               loading="lazy"
+              referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-stone-200 to-stone-300 dark:from-[#171C28] dark:to-[#0F131D]">

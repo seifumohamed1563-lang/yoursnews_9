@@ -1,6 +1,7 @@
 import { Bookmark, Clock, ExternalLink, Globe, Share2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NEWS_REGIONS } from '../data/options';
+import { safeExternalUrl } from '../services/urlSafety';
 import type { NewsArticle } from '../types';
 
 interface ArticleDetailModalProps {
@@ -19,22 +20,39 @@ export function ArticleDetailModal({
   const [imgFailed, setImgFailed] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  useEffect(() => {
+    setImgFailed(false);
+    setCopied(false);
+  }, [article?.id]);
+
+  useEffect(() => {
+    if (!article) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [article, onClose]);
+
   if (!article) return null;
 
+  const safeUrl = safeExternalUrl(article.url);
+  const safeImg = safeExternalUrl(article.imageUrl);
   const regionLabel =
     NEWS_REGIONS.find((r) => r.id === article.region)?.label || article.region;
 
   const handleShare = async () => {
+    const shareTarget = safeUrl || window.location.href;
     try {
       if (navigator.share) {
         await navigator.share({
           title: article.title,
           text: article.summary,
-          url: article.url,
+          url: shareTarget,
         });
         return;
       }
-      await navigator.clipboard.writeText(article.url);
+      await navigator.clipboard.writeText(shareTarget);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -75,11 +93,12 @@ export function ArticleDetailModal({
         </div>
 
         <div className="p-5 sm:p-7 space-y-5">
-          {article.imageUrl && !imgFailed && (
+          {safeImg && !imgFailed && (
             <div className="overflow-hidden rounded-2xl bg-stone-100 dark:bg-black/40 aspect-[16/9]">
               <img
-                src={article.imageUrl}
+                src={safeImg}
                 alt={article.title}
+                referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
                 className="w-full h-full object-cover"
               />
@@ -111,15 +130,17 @@ export function ArticleDetailModal({
           </p>
 
           <div className="pt-4 border-t border-stone-200 dark:border-white/10 flex flex-wrap items-center gap-3">
-            <a
-              href={article.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 min-w-[200px] min-h-[44px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <span>Read Full Report at {article.sourceName}</span>
-              <ExternalLink className="w-4 h-4 shrink-0" />
-            </a>
+            {safeUrl && (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 min-w-[200px] min-h-[44px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <span>Read Full Report at {article.sourceName}</span>
+                <ExternalLink className="w-4 h-4 shrink-0" />
+              </a>
+            )}
 
             <button
               type="button"

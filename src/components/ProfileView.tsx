@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { loginAccount, logoutAccount, registerAccount } from '../services/apiClient';
+import { safeExternalUrl } from '../services/urlSafety';
 import type {
   FavoriteSport,
   FavoriteTeam,
@@ -286,26 +287,44 @@ export function ProfileView({
 
         {history.length > 0 ? (
           <div className="divide-y divide-stone-100 dark:divide-white/5">
-            {history.slice(0, 20).map((item) => (
-              <a
-                key={`${item.id}_${item.readAt}`}
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="py-3 flex items-center justify-between gap-3 group"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 truncate">
-                    {item.title}
-                  </p>
-                  <p className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
-                    {item.sourceName} · {item.category} · Read{' '}
-                    {formatRelativeTime(item.readAt)}
-                  </p>
+            {history.slice(0, 20).map((item) => {
+              const safeUrl = safeExternalUrl(item.url);
+              return safeUrl ? (
+                <a
+                  key={`${item.id}_${item.readAt}`}
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-3 flex items-center justify-between gap-3 group min-h-[44px]"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 group-hover:text-rose-600 dark:group-hover:text-rose-400 truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                      {item.sourceName} · {item.category} · Read{' '}
+                      {formatRelativeTime(item.readAt)}
+                    </p>
+                  </div>
+                  <ExternalLink className="w-4 h-4 text-stone-400 shrink-0" />
+                </a>
+              ) : (
+                <div
+                  key={`${item.id}_${item.readAt}`}
+                  className="py-3 flex items-center justify-between gap-3 min-h-[44px]"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-stone-900 dark:text-stone-100 truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] font-mono text-stone-500 dark:text-stone-400">
+                      {item.sourceName} · {item.category} · Read{' '}
+                      {formatRelativeTime(item.readAt)}
+                    </p>
+                  </div>
                 </div>
-                <ExternalLink className="w-4 h-4 text-stone-400 shrink-0" />
-              </a>
-            ))}
+              );
+            })}
           </div>
         ) : (
           <p className="text-xs text-stone-500 dark:text-stone-400">

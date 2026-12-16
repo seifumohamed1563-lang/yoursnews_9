@@ -1,7 +1,8 @@
 import { Calendar, RefreshCw, Search, Shield, Table2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FOOTBALL_LEAGUES } from '../data/options';
 import { fetchFootball, fetchFootballStandings } from '../services/apiClient';
+import { safeExternalUrl } from '../services/urlSafety';
 import type {
   FavoriteTeam,
   FootballMatch,
@@ -11,31 +12,54 @@ import { MatchCard } from './MatchCard';
 
 interface FootballCenterViewProps {
   initialMatches: FootballMatch[];
+  initialLeagueSlug?: string;
   favoriteTeamIds: Set<string>;
   onToggleFavoriteTeam: (team: FavoriteTeam) => void;
   onOpenMatch: (match: FootballMatch) => void;
 }
 
+function summarizeCounts(list: FootballMatch[]) {
+  return {
+    live: list.filter((m) => m.status === 'live').length,
+    upcoming: list.filter((m) => m.status === 'upcoming').length,
+    completed: list.filter((m) => m.status === 'completed').length,
+  };
+}
+
 export function FootballCenterView({
   initialMatches,
+  initialLeagueSlug,
   favoriteTeamIds,
   onToggleFavoriteTeam,
   onOpenMatch,
 }: FootballCenterViewProps) {
-  const [leagueSlug, setLeagueSlug] = useState('all');
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [leagueSlug, setLeagueSlug] = useState(initialLeagueSlug || 'all');
   const [sectionTab, setSectionTab] = useState<'matches' | 'standings'>('matches');
   const [statusFilter, setStatusFilter] = useState<'all' | 'live' | 'upcoming' | 'completed'>('all');
-  const [dateStr, setDateStr] = useState(() => new Date().toISOString().slice(0, 10));
+  const [dateStr, setDateStr] = useState(todayStr);
   const [teamQuery, setTeamQuery] = useState('');
 
   const [matches, setMatches] = useState<FootballMatch[]>(initialMatches);
   const [provider, setProvider] = useState('BBC Sport Live & OpenLigaDB');
-  const [counts, setCounts] = useState({ live: 0, upcoming: 0, completed: 0 });
+  const [counts, setCounts] = useState(() => summarizeCounts(initialMatches));
   const [loading, setLoading] = useState(false);
 
-  const [standingsLeague, setStandingsLeague] = useState('bundesliga');
+  const [standingsLeague, setStandingsLeague] = useState(
+    initialLeagueSlug && initialLeagueSlug !== 'all' ? initialLeagueSlug : 'bundesliga'
+  );
   const [standings, setStandings] = useState<StandingsResponse | null>(null);
   const [loadingStandings, setLoadingStandings] = useState(false);
+  const isFirstMountRef = useRef(true);
+
+  useEffect(() => {
+    if (initialLeagueSlug) {
+      setLeagueSlug(initialLeagueSlug);
+      if (initialLeagueSlug !== 'all') {
+        setStandingsLeague(initialLeagueSlug);
+      }
+    }
+  }, [initialLeagueSlug]);
 
   const loadMatches = async (force = false) => {
     setLoading(true);
@@ -57,6 +81,19 @@ export function FootballCenterView({
   };
 
   useEffect(() => {
+    if (
+      isFirstMountRef.current &&
+      initialMatches.length > 0 &&
+      leagueSlug === 'all' &&
+      statusFilter === 'all' &&
+      dateStr === todayStr
+    ) {
+      isFirstMountRef.current = false;
+      setMatches(initialMatches);
+      setCounts(summarizeCounts(initialMatches));
+      return;
+    }
+    isFirstMountRef.current = false;
     loadMatches(false);
   }, [dateStr, leagueSlug, statusFilter]);
 
@@ -145,7 +182,7 @@ export function FootballCenterView({
         <>
           <section className="rounded-2xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 p-1 rounded-xl">
+              <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full">
                 {(
                   [
                     { id: 'all', label: 'All' },
@@ -158,7 +195,7 @@ export function FootballCenterView({
                     key={t.id}
                     type="button"
                     onClick={() => setStatusFilter(t.id)}
-                    className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`min-h-[40px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                       statusFilter === t.id
                         ? 'bg-stone-900 text-white dark:bg-white dark:text-stone-950'
                         : 'text-stone-600 dark:text-stone-300'
@@ -288,8 +325,13 @@ export function FootballCenterView({
                         <td className="px-3 py-2.5 font-bold text-stone-500">{r.position}</td>
                         <td className="px-3 py-2.5 font-sans font-semibold text-stone-950 dark:text-white">
                           <div className="flex items-center gap-2">
-                            {r.logoUrl && (
-                              <img src={r.logoUrl} alt="" className="w-4 h-4 object-contain" />
+                            {safeExternalUrl(r.logoUrl) && (
+                              <img
+                                src={safeExternalUrl(r.logoUrl)!}
+                                alt=""
+                                referrerPolicy="no-referrer"
+                                className="w-4 h-4 object-contain"
+                              />
                             )}
                             <span>{r.teamName}</span>
                           </div>

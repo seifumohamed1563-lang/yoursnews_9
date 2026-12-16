@@ -114,7 +114,7 @@ export function WorldNewsView({
       {/* Feed Mode + Filter Bar */}
       <section className="rounded-2xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 p-1 rounded-xl">
+          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full">
             {(
               [
                 { id: 'latest', label: 'Latest Feed' },
@@ -126,7 +126,7 @@ export function WorldNewsView({
                 key={t.id}
                 type="button"
                 onClick={() => setFeedTab(t.id)}
-                className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold transition-colors ${
+                className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   feedTab === t.id
                     ? 'bg-rose-600 text-white'
                     : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white'

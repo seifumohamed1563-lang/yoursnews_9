@@ -118,7 +118,11 @@ const PUBLIC_FEEDS: FeedSource[] = [
   { url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml', sourceName: 'NYTimes World', category: 'world', region: 'north-america', country: 'US', language: 'en' },
   { url: 'https://www.france24.com/en/rss', sourceName: 'France 24', category: 'world', region: 'europe', country: 'FR', language: 'en' },
   { url: 'https://rss.dw.com/rdf/rss-en-world', sourceName: 'Deutsche Welle', category: 'world', region: 'europe', country: 'DE', language: 'en' },
-  // Regional English feeds
+  // Regional English feeds (including dedicated Ethiopia & Pan-African sources)
+  { url: 'https://allafrica.com/tools/headlines/rdf/ethiopia/headlines.rdf', sourceName: 'AllAfrica Ethiopia', category: 'world', region: 'ethiopia', country: 'ET', language: 'en' },
+  { url: 'https://news.google.com/rss/search?q=Ethiopia&hl=en-ET&gl=ET&ceid=ET:en', sourceName: 'Google News Ethiopia', category: 'world', region: 'ethiopia', country: 'ET', language: 'en' },
+  { url: 'https://allafrica.com/tools/headlines/rdf/africa/headlines.rdf', sourceName: 'AllAfrica', category: 'world', region: 'east-africa', country: 'GLOBAL', language: 'en' },
+  { url: 'https://www.africanews.com/feed/rss', sourceName: 'Africanews', category: 'world', region: 'east-africa', country: 'GLOBAL', language: 'en' },
   { url: 'https://feeds.bbci.co.uk/news/world/africa/rss.xml', sourceName: 'BBC Africa', category: 'world', region: 'east-africa', country: 'ET', language: 'en' },
   { url: 'https://feeds.bbci.co.uk/news/world/europe/rss.xml', sourceName: 'BBC Europe', category: 'world', region: 'europe', country: 'GB', language: 'en' },
   { url: 'https://feeds.bbci.co.uk/news/world/asia/rss.xml', sourceName: 'BBC Asia', category: 'world', region: 'asia', country: 'IN', language: 'en' },
@@ -212,7 +216,10 @@ function extractAtomLink(block: string): string {
     const href = tag.match(/href=["']([^"']+)["']/i);
     if (href?.[1]) return href[1];
   }
-  return extractTag(block, ['link', 'guid']);
+  const direct = extractTag(block, ['link', 'guid']);
+  if (direct) return direct;
+  const rdfAbout = block.match(/<item\b[^>]*\brdf:about=["']([^"']+)["']/i);
+  return rdfAbout?.[1] || '';
 }
 
 function extractImageFromBlock(block: string): string | null {
@@ -312,7 +319,10 @@ function parseRssXml(xml: string, source: FeedSource): NewsArticle[] {
     const isBreaking = ageHours <= 6;
     const imageUrl = extractImageFromBlock(block);
     const category = inferCategory(title, summary, source.category);
-    const region = inferRegion(title, summary, source.region);
+    const region =
+      source.region === 'ethiopia'
+        ? 'ethiopia'
+        : inferRegion(title, summary, source.region);
     const trendingScore = Math.max(10, Math.round(100 - ageHours * 3 + (imageUrl ? 12 : 0)));
 
     articles.push({
@@ -457,9 +467,9 @@ export async function getRealTimeNews(options: {
   const page = Math.max(1, Number(options.page) || 1);
   const limit = Math.min(50, Math.max(6, Number(options.limit) || 18));
 
-  const poolKey = `${language}|${country}`;
+  const poolKey = language;
   let baseItems: NewsArticle[] | null = null;
-  let provider = 'Global Trusted RSS (BBC · NYT · Al Jazeera · France 24 · DW)';
+  let provider = 'Global Trusted RSS (BBC · NYT · Al Jazeera · AllAfrica · France 24 · DW)';
 
   const gnewsKey = process.env.GNEWS_API_KEY?.trim();
   if (gnewsKey) {

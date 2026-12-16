@@ -1,9 +1,10 @@
 import { ExternalLink, Play, Radio, RefreshCw, Search, Tv, Youtube } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   fetchLiveMediaChannels,
   searchYouTubeLiveStreams,
 } from '../services/apiClient';
+import { safeExternalUrl } from '../services/urlSafety';
 import type {
   LiveMediaChannel,
   MediaCategory,
@@ -14,6 +15,7 @@ import { LiveVideoPlayer } from './LiveVideoPlayer';
 
 interface LiveTVViewProps {
   initialChannelId?: string | null;
+  initialYoutubeStream?: YouTubeLiveResult | null;
 }
 
 const MEDIA_CATEGORIES: Array<{ id: MediaCategory; label: string }> = [
@@ -26,7 +28,7 @@ const MEDIA_CATEGORIES: Array<{ id: MediaCategory; label: string }> = [
   { id: 'business', label: 'Business News' },
 ];
 
-export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
+export function LiveTVView({ initialChannelId, initialYoutubeStream }: LiveTVViewProps) {
   const [category, setCategory] = useState<MediaCategory>('all');
   const [formatFilter, setFormatFilter] = useState<'all' | StreamFormat>('all');
   const [channels, setChannels] = useState<LiveMediaChannel[]>([]);
@@ -39,6 +41,24 @@ export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
   const [ytResults, setYtResults] = useState<YouTubeLiveResult[] | null>(null);
   const [ytSearching, setYtSearching] = useState(false);
   const [ytProvider, setYtProvider] = useState('');
+
+  const buildYoutubeChannel = useCallback((item: YouTubeLiveResult): LiveMediaChannel => ({
+    id: `yt_${item.videoId}`,
+    name: item.title,
+    country: 'Global',
+    language: 'Live',
+    category: 'international',
+    format: 'youtube',
+    status: item.status,
+    description: `Official YouTube Live broadcast by ${item.channelTitle}.`,
+    streamUrl: null,
+    embedUrl: item.embedUrl,
+    officialUrl: item.watchUrl,
+    youtubeVideoId: item.videoId,
+    broadcasterName: item.channelTitle,
+    isAuthorized: true,
+    lastCheckedAt: item.publishedAt,
+  }), []);
 
   const loadChannels = async (force = false) => {
     setLoading(true);
@@ -53,11 +73,16 @@ export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
       setYtApiConfigured(res.youtubeApiConfigured);
 
       setActiveChannel((prev) => {
+        if (initialYoutubeStream) {
+          return buildYoutubeChannel(initialYoutubeStream);
+        }
         if (initialChannelId) {
           const found = res.channels.find((c) => c.id === initialChannelId);
           if (found) return found;
         }
-        if (prev && res.channels.some((c) => c.id === prev.id)) return prev;
+        if (prev && (prev.id.startsWith('yt_') || res.channels.some((c) => c.id === prev.id))) {
+          return prev;
+        }
         return (
           res.channels.find((c) => c.status === 'live') ||
           res.channels[0] ||
@@ -70,6 +95,12 @@ export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialYoutubeStream) {
+      setActiveChannel(buildYoutubeChannel(initialYoutubeStream));
+    }
+  }, [initialYoutubeStream, buildYoutubeChannel]);
 
   useEffect(() => {
     loadChannels(false);
@@ -92,23 +123,7 @@ export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
   };
 
   const playYoutubeResult = (item: YouTubeLiveResult) => {
-    setActiveChannel({
-      id: `yt_${item.videoId}`,
-      name: item.title,
-      country: 'Global',
-      language: 'Live',
-      category: 'international',
-      format: 'youtube',
-      status: item.status,
-      description: `Official YouTube Live broadcast by ${item.channelTitle}.`,
-      streamUrl: null,
-      embedUrl: item.embedUrl,
-      officialUrl: item.watchUrl,
-      youtubeVideoId: item.videoId,
-      broadcasterName: item.channelTitle,
-      isAuthorized: true,
-      lastCheckedAt: item.publishedAt,
-    });
+    setActiveChannel(buildYoutubeChannel(item));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -197,33 +212,38 @@ export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
             </div>
             {ytResults.length > 0 ? (
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {ytResults.map((yt) => (
-                  <button
-                    key={yt.videoId}
-                    type="button"
-                    onClick={() => playYoutubeResult(yt)}
-                    className="text-left p-3 rounded-xl bg-stone-50 dark:bg-white/5 border border-stone-200 dark:border-white/10 hover:border-rose-500/40 flex items-center gap-3"
-                  >
-                    {yt.thumbnailUrl && (
-                      <img
-                        src={yt.thumbnailUrl}
-                        alt=""
-                        className="w-20 h-12 object-cover rounded-lg shrink-0"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-mono font-bold uppercase text-rose-500">
-                        ● {yt.status}
-                      </p>
-                      <p className="text-xs font-bold text-stone-950 dark:text-white line-clamp-2">
-                        {yt.title}
-                      </p>
-                      <p className="text-[11px] text-stone-500 truncate">
-                        {yt.channelTitle}
-                      </p>
-                    </div>
-                  </button>
-                ))}
+                {ytResults.map((yt) => {
+                  const safeThumb = safeExternalUrl(yt.thumbnailUrl);
+                  return (
+                    <button
+                      key={yt.videoId}
+                      type="button"
+                      onClick={() => playYoutubeResult(yt)}
+                      className="text-left p-3 rounded-xl bg-stone-50 dark:bg-white/5 border border-stone-200 dark:border-white/10 hover:border-rose-500/40 flex items-center gap-3"
+                    >
+                      {safeThumb && (
+                        <img
+                          src={safeThumb}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="w-20 h-12 object-cover rounded-lg shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-mono font-bold uppercase text-rose-500 inline-flex items-center gap-1">
+                          <Radio className="w-3 h-3" />
+                          <span>{yt.status}</span>
+                        </p>
+                        <p className="text-xs font-bold text-stone-950 dark:text-white line-clamp-2">
+                          {yt.title}
+                        </p>
+                        <p className="text-[11px] text-stone-500 truncate">
+                          {yt.channelTitle}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <p className="text-xs text-stone-500">
@@ -314,9 +334,7 @@ export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
                         : 'text-amber-600 dark:text-amber-400'
                     }`}
                   >
-                    {ch.status === 'live' && (
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    )}
+                    {ch.status === 'live' && <Radio className="w-3.5 h-3.5" />}
                     {ch.status === 'broadcaster_portal'
                       ? 'Official Portal'
                       : ch.status.toUpperCase()}
@@ -339,19 +357,19 @@ export function LiveTVView({ initialChannelId }: LiveTVViewProps) {
                   {ch.country} · {ch.language}
                 </span>
 
-                {ch.format === 'broadcaster' ? (
+                {ch.format === 'broadcaster' && safeExternalUrl(ch.officialUrl) ? (
                   <a
-                    href={ch.officialUrl}
+                    href={safeExternalUrl(ch.officialUrl)!}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="font-semibold text-sky-600 dark:text-sky-400 inline-flex items-center gap-1 shrink-0"
+                    className="font-semibold text-sky-600 dark:text-sky-400 inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
                   >
                     <span>Watch</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 ) : (
-                  <span className="font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 shrink-0">
+                  <span className="font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
                     <Play className="w-3.5 h-3.5" />
                     <span>{isSelected ? 'Playing' : 'Watch Live'}</span>
                   </span>

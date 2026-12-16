@@ -19,26 +19,15 @@ import type {
   YouTubeLiveResult,
 } from '../types';
 
-const TOKEN_STORAGE_KEY = 'yoursnwews_session_token_v1';
+// Keep bearer token in JS memory only; HttpOnly cookie persists sessions safely across reloads.
+let memorySessionToken = '';
 
 export function getStoredSessionToken(): string {
-  try {
-    return window.localStorage.getItem(TOKEN_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
+  return memorySessionToken;
 }
 
 export function setStoredSessionToken(token: string | null): void {
-  try {
-    if (token) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    } else {
-      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-    }
-  } catch {
-    // ignore storage errors
-  }
+  memorySessionToken = token ? token.trim() : '';
 }
 
 async function requestJson<T>(
@@ -60,6 +49,10 @@ async function requestJson<T>(
     headers,
     credentials: 'include',
   });
+
+  if (res.status === 401) {
+    setStoredSessionToken(null);
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;

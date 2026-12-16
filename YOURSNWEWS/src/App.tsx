@@ -16,22 +16,43 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AboutView } from './components/AboutView';
-import { AllSportsView } from './components/AllSportsView';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArticleDetailModal } from './components/ArticleDetailModal';
-import { BookmarksView } from './components/BookmarksView';
-import { FootballCenterView } from './components/FootballCenterView';
 import { HomeView } from './components/HomeView';
-import { LiveTVView } from './components/LiveTVView';
 import { MatchDetailModal } from './components/MatchDetailModal';
 import { NotificationsSheet } from './components/NotificationsSheet';
-import { NotificationsView } from './components/NotificationsView';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { ProfileView } from './components/ProfileView';
-import { SearchView } from './components/SearchView';
-import { SettingsView } from './components/SettingsView';
-import { WorldNewsView } from './components/WorldNewsView';
+
+const AboutView = lazy(() =>
+  import('./components/AboutView').then((m) => ({ default: m.AboutView }))
+);
+const AllSportsView = lazy(() =>
+  import('./components/AllSportsView').then((m) => ({ default: m.AllSportsView }))
+);
+const BookmarksView = lazy(() =>
+  import('./components/BookmarksView').then((m) => ({ default: m.BookmarksView }))
+);
+const FootballCenterView = lazy(() =>
+  import('./components/FootballCenterView').then((m) => ({ default: m.FootballCenterView }))
+);
+const LiveTVView = lazy(() =>
+  import('./components/LiveTVView').then((m) => ({ default: m.LiveTVView }))
+);
+const NotificationsView = lazy(() =>
+  import('./components/NotificationsView').then((m) => ({ default: m.NotificationsView }))
+);
+const ProfileView = lazy(() =>
+  import('./components/ProfileView').then((m) => ({ default: m.ProfileView }))
+);
+const SearchView = lazy(() =>
+  import('./components/SearchView').then((m) => ({ default: m.SearchView }))
+);
+const SettingsView = lazy(() =>
+  import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
+);
+const WorldNewsView = lazy(() =>
+  import('./components/WorldNewsView').then((m) => ({ default: m.WorldNewsView }))
+);
 import {
   addFavoriteSport,
   addFavoriteTeam,
@@ -75,6 +96,7 @@ import type {
   SportCenterResponse,
   UserAccount,
   UserPreferences,
+  YouTubeLiveResult,
 } from './types';
 
 const PREFS_KEY = 'yoursnwews_prefs_v1';
@@ -122,7 +144,10 @@ export default function App() {
   const [country, setCountry] = useState<string>(preferences.country);
   const [language, setLanguage] = useState<string>(preferences.language);
   const [selectedSportSlug, setSelectedSportSlug] = useState('formula-1');
+  const [selectedLeagueSlug, setSelectedLeagueSlug] = useState('all');
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
+  const [selectedYoutubeStream, setSelectedYoutubeStream] =
+    useState<YouTubeLiveResult | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   // News state
@@ -169,13 +194,18 @@ export default function App() {
   const seenBreakingRef = useRef<Set<string>>(new Set());
   const prevScoresRef = useRef<Map<string, string>>(new Map());
 
-  // Apply Tailwind dark class
+  // Apply Tailwind dark class and sync browser theme-color
   useEffect(() => {
     const root = document.documentElement;
-    if (preferences.theme === 'dark') {
+    const isDark = preferences.theme === 'dark';
+    if (isDark) {
       root.classList.add('dark');
     } else {
       root.classList.remove('dark');
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', isDark ? '#0B0D11' : '#fafaf9');
     }
     try {
       window.localStorage.setItem(PREFS_KEY, JSON.stringify(preferences));
@@ -183,6 +213,15 @@ export default function App() {
       // ignore
     }
   }, [preferences]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
 
   const syncSignedInLibrary = useCallback(async () => {
     try {
@@ -200,7 +239,7 @@ export default function App() {
     }
   }, []);
 
-  // Bootstrap session + health + sport highlights
+  // Bootstrap session + health + sport highlights (Live TV channels load inside loadFeed)
   useEffect(() => {
     fetchHealth().then(setHealth).catch(() => {});
     fetchCurrentUser()
@@ -213,9 +252,6 @@ export default function App() {
       .catch(() => {});
     Promise.all([fetchSportCenter('formula-1'), fetchSportCenter('cricket')])
       .then(setOtherSportsHighlight)
-      .catch(() => {});
-    fetchLiveMediaChannels()
-      .then((res) => setLiveChannels(res.channels))
       .catch(() => {});
   }, [syncSignedInLibrary]);
 
@@ -477,11 +513,17 @@ export default function App() {
 
   const navigate = (
     target: NavPage,
-    opts?: { region?: NewsRegion; category?: NewsCategory; sportSlug?: string }
+    opts?: {
+      region?: NewsRegion;
+      category?: NewsCategory;
+      sportSlug?: string;
+      leagueSlug?: string;
+    }
   ) => {
     if (opts?.region) setRegion(opts.region);
     if (opts?.category) setCategory(opts.category);
     if (opts?.sportSlug) setSelectedSportSlug(opts.sportSlug);
+    if (opts?.leagueSlug) setSelectedLeagueSlug(opts.leagueSlug);
     setPage(target);
     setDrawerOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -508,22 +550,17 @@ export default function App() {
     <div className="min-h-screen bg-stone-50 text-stone-950 dark:bg-[#0B0D11] dark:text-stone-100 flex flex-col">
       {/* Top Navigation Header */}
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#0B0D11]/95 backdrop-blur-md border-b border-stone-200 dark:border-white/10">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="max-w-7xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => navigate('home')}
-              className="flex items-center gap-2.5 text-left min-w-0"
+              className="flex items-center gap-2.5 text-left min-w-0 min-h-[44px]"
             >
-              <img src="/icon.svg" alt="" className="w-9 h-9 rounded-xl shrink-0" />
-              <div className="min-w-0">
-                <p className="font-display text-lg font-bold tracking-tight leading-none text-stone-950 dark:text-white">
-                  YOURSNWEWS
-                </p>
-                <p className="text-[10px] font-mono text-rose-600 dark:text-rose-400 truncate mt-0.5">
-                  The World. Live. In One Place.
-                </p>
-              </div>
+              <img src="/icon.svg" alt="" className="w-8 h-8 rounded-lg shrink-0" />
+              <span className="font-display text-lg font-bold tracking-tight leading-none text-stone-950 dark:text-white whitespace-nowrap shrink-0">
+                YOURSNWEWS
+              </span>
             </button>
           </div>
 
@@ -540,13 +577,13 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
-                  className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                  className={`min-h-[40px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                     active
                       ? 'bg-rose-600 text-white'
                       : 'text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-white/5'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -554,7 +591,7 @@ export default function App() {
           </nav>
 
           {/* Utility Actions */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() =>
@@ -580,7 +617,7 @@ export default function App() {
             >
               <Bell className="w-4 h-4" />
               {unreadCount > 0 && (
-                <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-rose-600" />
+                <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-600" />
               )}
             </button>
 
@@ -588,16 +625,16 @@ export default function App() {
               type="button"
               onClick={() => navigate('profile')}
               aria-label="Open user profile"
-              className="hidden sm:inline-flex min-h-[40px] px-3 rounded-xl border border-stone-200 dark:border-white/10 text-xs font-semibold items-center gap-1.5"
+              className="hidden sm:inline-flex min-h-[40px] px-3 rounded-xl border border-stone-200 dark:border-white/10 text-xs font-semibold items-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <User className="w-3.5 h-3.5 text-rose-500" />
-              <span>{user ? user.displayName : 'Account'}</span>
+              <User className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+              <span className="max-w-[110px] truncate">{user ? user.displayName : 'Account'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              aria-label="Open all 11 pages menu"
+              aria-label="Open all 12 pages menu"
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-stone-100 dark:bg-white/5 text-stone-800 dark:text-white"
             >
               <Menu className="w-5 h-5" />
@@ -607,7 +644,7 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 pt-6 pb-24 xl:pb-10">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 pt-5 pb-24 xl:pb-10">
         {page === 'home' && (
           <HomeView
             articles={articles}
@@ -634,163 +671,183 @@ export default function App() {
             onOpenArticle={handleOpenArticle}
             onOpenMatch={setActiveMatch}
             onOpenLiveChannel={(channelId) => {
+              setSelectedYoutubeStream(null);
               setSelectedChannelId(channelId);
               navigate('live-tv');
             }}
           />
         )}
 
-        {page === 'live-tv' && (
-          <LiveTVView initialChannelId={selectedChannelId} />
-        )}
+        <Suspense
+          fallback={
+            <div className="rounded-2xl p-8 bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 text-center text-sm text-stone-500 dark:text-stone-400">
+              Loading section...
+            </div>
+          }
+        >
+          {page === 'live-tv' && (
+            <LiveTVView
+              initialChannelId={selectedChannelId}
+              initialYoutubeStream={selectedYoutubeStream}
+            />
+          )}
 
-        {page === 'world-news' && (
-          <WorldNewsView
-            articles={articles}
-            breaking={breaking}
-            trending={trending}
-            total={newsTotal}
-            hasMore={newsHasMore}
-            provider={newsProvider}
-            fetchedAt={newsFetchedAt}
-            loading={loadingNews}
-            loadingMore={loadingMoreNews}
-            region={region}
-            category={category}
-            country={country}
-            language={language}
-            bookmarkedIds={bookmarkedIds}
-            onRegionChange={setRegion}
-            onCategoryChange={setCategory}
-            onCountryChange={setCountry}
-            onLanguageChange={setLanguage}
-            onRefresh={() => loadFeed({ force: true, appendPage: 1 })}
-            onLoadMore={() => loadFeed({ appendPage: newsPage + 1 })}
-            onToggleBookmark={handleToggleBookmark}
-            onOpenArticle={handleOpenArticle}
-          />
-        )}
+          {page === 'world-news' && (
+            <WorldNewsView
+              articles={articles}
+              breaking={breaking}
+              trending={trending}
+              total={newsTotal}
+              hasMore={newsHasMore}
+              provider={newsProvider}
+              fetchedAt={newsFetchedAt}
+              loading={loadingNews}
+              loadingMore={loadingMoreNews}
+              region={region}
+              category={category}
+              country={country}
+              language={language}
+              bookmarkedIds={bookmarkedIds}
+              onRegionChange={setRegion}
+              onCategoryChange={setCategory}
+              onCountryChange={setCountry}
+              onLanguageChange={setLanguage}
+              onRefresh={() => loadFeed({ force: true, appendPage: 1 })}
+              onLoadMore={() => loadFeed({ appendPage: newsPage + 1 })}
+              onToggleBookmark={handleToggleBookmark}
+              onOpenArticle={handleOpenArticle}
+            />
+          )}
 
-        {page === 'football' && (
-          <FootballCenterView
-            initialMatches={matches}
-            favoriteTeamIds={favoriteTeamIds}
-            onToggleFavoriteTeam={handleToggleFavoriteTeam}
-            onOpenMatch={setActiveMatch}
-          />
-        )}
+          {page === 'football' && (
+            <FootballCenterView
+              initialMatches={matches}
+              initialLeagueSlug={selectedLeagueSlug}
+              favoriteTeamIds={favoriteTeamIds}
+              onToggleFavoriteTeam={handleToggleFavoriteTeam}
+              onOpenMatch={setActiveMatch}
+            />
+          )}
 
-        {(page === 'live-sports' || page === 'other-sports') && (
-          <AllSportsView
-            mode={page}
-            selectedSportSlug={selectedSportSlug}
-            favoriteSportSlugs={favoriteSportSlugs}
-            favoriteTeamIds={favoriteTeamIds}
-            onSelectSport={setSelectedSportSlug}
-            onToggleFavoriteSport={handleToggleFavoriteSport}
-            onToggleFavoriteTeam={handleToggleFavoriteTeam}
-            onOpenMatch={setActiveMatch}
-            onOpenLiveChannel={(channelId) => {
-              setSelectedChannelId(channelId);
-              navigate('live-tv');
-            }}
-          />
-        )}
+          {(page === 'live-sports' || page === 'other-sports') && (
+            <AllSportsView
+              mode={page}
+              selectedSportSlug={selectedSportSlug}
+              favoriteSportSlugs={favoriteSportSlugs}
+              favoriteTeamIds={favoriteTeamIds}
+              onSelectSport={setSelectedSportSlug}
+              onToggleFavoriteSport={handleToggleFavoriteSport}
+              onToggleFavoriteTeam={handleToggleFavoriteTeam}
+              onOpenMatch={setActiveMatch}
+              onOpenLiveChannel={(channelId) => {
+                setSelectedYoutubeStream(null);
+                setSelectedChannelId(channelId);
+                navigate('live-tv');
+              }}
+            />
+          )}
 
-        {page === 'search' && (
-          <SearchView
-            initialQuery={searchQuery}
-            country={country}
-            language={language}
-            bookmarkedIds={bookmarkedIds}
-            favoriteTeamIds={favoriteTeamIds}
-            onToggleBookmark={handleToggleBookmark}
-            onToggleFavoriteTeam={handleToggleFavoriteTeam}
-            onOpenArticle={handleOpenArticle}
-            onOpenMatch={setActiveMatch}
-            onOpenLiveChannel={(channelId) => {
-              setSelectedChannelId(channelId);
-              navigate('live-tv');
-            }}
-            onNavigate={navigate}
-          />
-        )}
+          {page === 'search' && (
+            <SearchView
+              initialQuery={searchQuery}
+              country={country}
+              language={language}
+              bookmarkedIds={bookmarkedIds}
+              favoriteTeamIds={favoriteTeamIds}
+              onToggleBookmark={handleToggleBookmark}
+              onToggleFavoriteTeam={handleToggleFavoriteTeam}
+              onOpenArticle={handleOpenArticle}
+              onOpenMatch={setActiveMatch}
+              onOpenLiveChannel={(channelId) => {
+                setSelectedYoutubeStream(null);
+                setSelectedChannelId(channelId);
+                navigate('live-tv');
+              }}
+              onOpenYouTubeStream={(yt) => {
+                setSelectedChannelId(null);
+                setSelectedYoutubeStream(yt);
+                navigate('live-tv');
+              }}
+              onNavigate={navigate}
+            />
+          )}
 
-        {page === 'bookmarks' && (
-          <BookmarksView
-            bookmarks={bookmarks}
-            favoriteTeams={favoriteTeams}
-            favoriteSports={favoriteSports}
-            isSignedIn={Boolean(user)}
-            onToggleBookmark={handleToggleBookmark}
-            onRemoveTeam={handleToggleFavoriteTeam}
-            onRemoveSport={(sp) => handleToggleFavoriteSport(sp.slug, sp.name)}
-            onOpenArticle={handleOpenArticle}
-            onNavigate={navigate}
-          />
-        )}
+          {page === 'bookmarks' && (
+            <BookmarksView
+              bookmarks={bookmarks}
+              favoriteTeams={favoriteTeams}
+              favoriteSports={favoriteSports}
+              isSignedIn={Boolean(user)}
+              onToggleBookmark={handleToggleBookmark}
+              onRemoveTeam={handleToggleFavoriteTeam}
+              onRemoveSport={(sp) => handleToggleFavoriteSport(sp.slug, sp.name)}
+              onOpenArticle={handleOpenArticle}
+              onNavigate={navigate}
+            />
+          )}
 
-        {page === 'notifications' && (
-          <NotificationsView
-            notifications={notifications}
-            preferences={preferences}
-            soundMuted={soundMuted}
-            onToggleSound={() => {
-              const next = !soundMuted;
-              setSoundMuted(next);
-              setNotificationSoundMuted(next);
-            }}
-            onEnablePush={async () => {
-              const status = await requestBrowserPushPermission();
-              if (status === 'granted') {
-                handleUpdatePreferences({ browserPush: true });
+          {page === 'notifications' && (
+            <NotificationsView
+              notifications={notifications}
+              preferences={preferences}
+              soundMuted={soundMuted}
+              onToggleSound={() => {
+                const next = !soundMuted;
+                setSoundMuted(next);
+                setNotificationSoundMuted(next);
+              }}
+              onEnablePush={async () => {
+                const status = await requestBrowserPushPermission();
+                if (status === 'granted') {
+                  handleUpdatePreferences({ browserPush: true });
+                }
+              }}
+              onTogglePref={(key) =>
+                handleUpdatePreferences({ [key]: !preferences[key] })
               }
-            }}
-            onTogglePref={(key) =>
-              handleUpdatePreferences({ [key]: !preferences[key] })
-            }
-            onMarkAllRead={() =>
-              setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
-            }
-            onClearAll={() => setNotifications([])}
-            onOpenTarget={(target) => {
-              if (target) navigate(target);
-            }}
-          />
-        )}
+              onMarkAllRead={() =>
+                setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+              }
+              onClearAll={() => setNotifications([])}
+              onOpenTarget={(target) => {
+                if (target) navigate(target);
+              }}
+            />
+          )}
 
-        {page === 'profile' && (
-          <ProfileView
-            user={user}
-            bookmarks={bookmarks}
-            favoriteTeams={favoriteTeams}
-            favoriteSports={favoriteSports}
-            history={history}
-            onAuthSuccess={(acc) => {
-              setUser(acc);
-              syncSignedInLibrary();
-            }}
-            onLoggedOut={() => {
-              setUser(null);
-              setBookmarks(loadJson<NewsArticle[]>(GUEST_BOOKMARKS_KEY, []));
-              setFavoriteTeams(loadJson<FavoriteTeam[]>(GUEST_TEAMS_KEY, []));
-              setFavoriteSports(loadJson<FavoriteSport[]>(GUEST_SPORTS_KEY, []));
-              setHistory(loadJson<ReadingHistoryItem[]>(GUEST_HISTORY_KEY, []));
-            }}
-            onNavigate={navigate}
-          />
-        )}
+          {page === 'profile' && (
+            <ProfileView
+              user={user}
+              bookmarks={bookmarks}
+              favoriteTeams={favoriteTeams}
+              favoriteSports={favoriteSports}
+              history={history}
+              onAuthSuccess={(acc) => {
+                setUser(acc);
+                syncSignedInLibrary();
+              }}
+              onLoggedOut={() => {
+                setUser(null);
+                setBookmarks(loadJson<NewsArticle[]>(GUEST_BOOKMARKS_KEY, []));
+                setFavoriteTeams(loadJson<FavoriteTeam[]>(GUEST_TEAMS_KEY, []));
+                setFavoriteSports(loadJson<FavoriteSport[]>(GUEST_SPORTS_KEY, []));
+                setHistory(loadJson<ReadingHistoryItem[]>(GUEST_HISTORY_KEY, []));
+              }}
+              onNavigate={navigate}
+            />
+          )}
 
-        {page === 'settings' && (
-          <SettingsView
-            preferences={preferences}
-            health={health}
-            isSignedIn={Boolean(user)}
-            onUpdatePreferences={handleUpdatePreferences}
-          />
-        )}
+          {page === 'settings' && (
+            <SettingsView
+              preferences={preferences}
+              health={health}
+              isSignedIn={Boolean(user)}
+              onUpdatePreferences={handleUpdatePreferences}
+            />
+          )}
 
-        {page === 'about' && <AboutView />}
+          {page === 'about' && <AboutView />}
+        </Suspense>
       </main>
 
       {/* Mobile Bottom Navigation */}
@@ -815,7 +872,7 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => navigate(item.id)}
-                className={`min-h-[54px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
+                className={`min-h-[52px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold whitespace-nowrap ${
                   active
                     ? 'text-rose-600 dark:text-rose-400'
                     : 'text-stone-500 dark:text-stone-400'
@@ -877,7 +934,7 @@ export default function App() {
                         <span>{item.label}</span>
                       </span>
                       {item.id === 'notifications' && unreadCount > 0 && (
-                        <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-rose-500/20">
+                        <span className="text-xs font-mono font-bold tabular-nums px-1.5 py-0.5 rounded-md bg-white/15">
                           {unreadCount}
                         </span>
                       )}

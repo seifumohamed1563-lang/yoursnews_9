@@ -1,4 +1,4 @@
-import { ArrowRight, Globe, Play, Search, Shield, Trophy, Tv, Youtube } from 'lucide-react';
+import { ArrowRight, ExternalLink, Globe, Play, Search, Shield, Trophy, Tv, Youtube } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   FOOTBALL_LEAGUES,
@@ -6,6 +6,7 @@ import {
   NEWS_REGIONS,
 } from '../data/options';
 import { fetchGlobalSearch } from '../services/apiClient';
+import { safeExternalUrl } from '../services/urlSafety';
 import type {
   FavoriteTeam,
   FootballMatch,
@@ -14,6 +15,7 @@ import type {
   NewsCategory,
   NewsRegion,
   SearchResponse,
+  YouTubeLiveResult,
 } from '../types';
 import { MatchCard } from './MatchCard';
 import { NewsCard } from './NewsCard';
@@ -29,9 +31,15 @@ interface SearchViewProps {
   onOpenArticle: (article: NewsArticle) => void;
   onOpenMatch: (match: FootballMatch) => void;
   onOpenLiveChannel: (channelId: string) => void;
+  onOpenYouTubeStream?: (yt: YouTubeLiveResult) => void;
   onNavigate: (
     page: NavPage,
-    opts?: { region?: NewsRegion; category?: NewsCategory; sportSlug?: string }
+    opts?: {
+      region?: NewsRegion;
+      category?: NewsCategory;
+      sportSlug?: string;
+      leagueSlug?: string;
+    }
   ) => void;
 }
 
@@ -57,6 +65,7 @@ export function SearchView({
   onOpenArticle,
   onOpenMatch,
   onOpenLiveChannel,
+  onOpenYouTubeStream,
   onNavigate,
 }: SearchViewProps) {
   const [query, setQuery] = useState(initialQuery);
@@ -170,7 +179,7 @@ export function SearchView({
 
       {results && (
         <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-1.5 bg-stone-100 dark:bg-white/5 p-1 rounded-xl w-fit">
+          <div className="flex items-center gap-1.5 bg-stone-100 dark:bg-white/5 p-1 rounded-xl overflow-x-auto no-scrollbar max-w-full">
             {(
               [
                 {
@@ -184,21 +193,21 @@ export function SearchView({
                   })`,
                 },
                 { id: 'news', label: `News (${results.news.length})` },
-                { id: 'matches', label: `Matches & Teams (${results.matches.length})` },
+                { id: 'matches', label: `Matches (${results.matches.length})` },
                 {
                   id: 'media',
-                  label: `TV & YouTube Live (${
+                  label: `TV & Live (${
                     (results.channels?.length ?? 0) + (results.youtubeLive?.length ?? 0)
                   })`,
                 },
-                { id: 'topics', label: `Sports & Topics (${topicCount})` },
+                { id: 'topics', label: `Topics (${topicCount})` },
               ] as const
             ).map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setResultTab(t.id)}
-                className={`min-h-[38px] px-3.5 rounded-lg text-xs font-semibold transition-colors ${
+                className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   resultTab === t.id
                     ? 'bg-rose-600 text-white'
                     : 'text-stone-600 dark:text-stone-300'
@@ -273,7 +282,7 @@ export function SearchView({
                   <button
                     key={lg.slug}
                     type="button"
-                    onClick={() => onNavigate('football')}
+                    onClick={() => onNavigate('football', { leagueSlug: lg.slug })}
                     className="p-3.5 rounded-2xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-emerald-500/40 flex items-center justify-between text-left"
                   >
                     <div className="flex items-center gap-2.5">
@@ -363,28 +372,50 @@ export function SearchView({
                       <Play className="w-4 h-4 text-rose-500 shrink-0" />
                     </button>
                   ))}
-                  {(results.youtubeLive ?? []).map((yt) => (
-                    <a
-                      key={yt.videoId}
-                      href={yt.watchUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-4 rounded-2xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 flex items-center justify-between gap-3"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Youtube className="w-5 h-5 text-rose-500 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-stone-950 dark:text-white truncate">
-                            {yt.title}
-                          </p>
-                          <p className="text-[11px] font-mono text-stone-500 truncate">
-                            {yt.channelTitle} · YouTube Live
-                          </p>
+                  {(results.youtubeLive ?? []).map((yt) => {
+                    const safeWatch = safeExternalUrl(yt.watchUrl);
+                    return (
+                      <div
+                        key={yt.videoId}
+                        className="p-4 rounded-2xl bg-white dark:bg-[#131722] border border-stone-200 dark:border-white/10 hover:border-rose-500/40 flex flex-col justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Youtube className="w-5 h-5 text-rose-500 shrink-0" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-stone-950 dark:text-white truncate">
+                              {yt.title}
+                            </p>
+                            <p className="text-[11px] font-mono text-stone-500 truncate">
+                              {yt.channelTitle} · YouTube Live
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {onOpenYouTubeStream && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenYouTubeStream(yt)}
+                              className="flex-1 min-h-[40px] px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                            >
+                              <Play className="w-3.5 h-3.5" />
+                              <span>Play Live</span>
+                            </button>
+                          )}
+                          {safeWatch && (
+                            <a
+                              href={safeWatch}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="min-h-[40px] px-3 rounded-xl border border-stone-200 dark:border-white/10 text-xs font-semibold text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-white/5 inline-flex items-center gap-1 whitespace-nowrap"
+                            >
+                              <span>YouTube</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
                         </div>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-stone-400 shrink-0" />
-                    </a>
-                  ))}
+                    );
+                  })}
                 </div>
               </section>
             )}

@@ -1,4 +1,5 @@
-import { Star } from 'lucide-react';
+import { Radio, Star } from 'lucide-react';
+import { safeExternalUrl } from '../services/urlSafety';
 import type { FavoriteTeam, FootballMatch } from '../types';
 
 interface MatchCardProps {
@@ -40,7 +41,7 @@ export function MatchCard({
           {match.league} {match.stage ? `· ${match.stage}` : ''}
         </span>
         <span
-          className={`font-bold uppercase shrink-0 ${
+          className={`font-bold uppercase shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
             match.status === 'live'
               ? 'text-emerald-600 dark:text-emerald-400'
               : match.status === 'completed'
@@ -48,55 +49,60 @@ export function MatchCard({
               : 'text-amber-600 dark:text-amber-400'
           }`}
         >
-          {match.status === 'live' ? `● ${match.statusLabel}` : match.statusLabel}
+          {match.status === 'live' && <Radio className="w-3 h-3" />}
+          <span>{match.statusLabel}</span>
         </span>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1">
         {[
           { team: match.homeTeam, isFav: homeFav },
           { team: match.awayTeam, isFav: awayFav },
-        ].map(({ team, isFav }) => (
-          <div key={team.id} className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleFavoriteTeam({
-                    teamId: team.id,
-                    teamName: team.name,
-                    sport: match.sport,
-                    league: match.league,
-                  });
-                }}
-                aria-label={`${isFav ? 'Unfollow' : 'Follow'} ${team.name}`}
-                className="min-h-[32px] min-w-[32px] -ml-1 flex items-center justify-center rounded-lg text-stone-400 hover:text-amber-500"
-              >
-                <Star
-                  className={`w-3.5 h-3.5 ${
-                    isFav ? 'fill-amber-400 text-amber-400' : ''
-                  }`}
-                />
-              </button>
-              {team.logoUrl ? (
-                <img
-                  src={team.logoUrl}
-                  alt=""
-                  aria-hidden="true"
-                  className="w-5 h-5 object-contain shrink-0"
-                />
-              ) : null}
-              <span className="text-sm font-semibold text-stone-950 dark:text-white truncate">
-                {team.name}
+        ].map(({ team, isFav }) => {
+          const safeLogo = safeExternalUrl(team.logoUrl);
+          return (
+            <div key={team.id} className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleFavoriteTeam({
+                      teamId: team.id,
+                      teamName: team.name,
+                      sport: match.sport,
+                      league: match.league,
+                    });
+                  }}
+                  aria-label={`${isFav ? 'Unfollow' : 'Follow'} ${team.name}`}
+                  className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-lg text-stone-400 hover:text-amber-500 shrink-0"
+                >
+                  <Star
+                    className={`w-3.5 h-3.5 ${
+                      isFav ? 'fill-amber-400 text-amber-400' : ''
+                    }`}
+                  />
+                </button>
+                {safeLogo ? (
+                  <img
+                    src={safeLogo}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="w-5 h-5 object-contain shrink-0"
+                  />
+                ) : null}
+                <span className="text-sm font-semibold text-stone-950 dark:text-white truncate">
+                  {team.name}
+                </span>
+              </div>
+
+              <span className="font-mono text-lg font-bold tabular-nums text-stone-950 dark:text-white shrink-0">
+                {team.score ?? '—'}
               </span>
             </div>
-
-            <span className="font-mono text-lg font-bold tabular-nums text-stone-950 dark:text-white shrink-0">
-              {team.score ?? '—'}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {goalSummary ? (

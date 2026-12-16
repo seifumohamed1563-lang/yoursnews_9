@@ -58,6 +58,16 @@ export interface StandingsResponse {
   fetchedAt: string;
 }
 
+export interface SportFeedItem {
+  id: string;
+  sport: string;
+  title: string;
+  summary: string;
+  url: string;
+  publishedAt: string;
+  sourceName: string;
+}
+
 export interface SportDefinition {
   slug: string;
   name: string;
@@ -65,32 +75,78 @@ export interface SportDefinition {
   providerNote: string;
 }
 
+export interface SportCenterResponse {
+  sport: SportDefinition;
+  matches: FootballMatch[];
+  standingsOrResults: Array<{
+    position: string;
+    name: string;
+    detail: string;
+    metric: string;
+  }>;
+  dispatches: SportFeedItem[];
+  liveAvailable: boolean;
+  availabilityMessage: string;
+  provider: string;
+  fetchedAt: string;
+}
+
 export const SUPPORTED_SPORTS: SportDefinition[] = [
   { slug: 'football', name: 'Football', hasLiveScoreboard: true, providerNote: 'BBC Sport Live & OpenLigaDB' },
-  { slug: 'basketball', name: 'Basketball', hasLiveScoreboard: false, providerNote: 'BBC Basketball' },
-  { slug: 'tennis', name: 'Tennis', hasLiveScoreboard: false, providerNote: 'BBC Tennis' },
-  { slug: 'volleyball', name: 'Volleyball', hasLiveScoreboard: false, providerNote: 'BBC & Global Wires' },
-  { slug: 'cricket', name: 'Cricket', hasLiveScoreboard: true, providerNote: 'BBC Cricket Live' },
+  { slug: 'basketball', name: 'Basketball', hasLiveScoreboard: false, providerNote: 'BBC Basketball + API-Sports (key optional)' },
+  { slug: 'tennis', name: 'Tennis', hasLiveScoreboard: false, providerNote: 'BBC Tennis + RapidAPI/Sportradar (key optional)' },
+  { slug: 'cricket', name: 'Cricket', hasLiveScoreboard: true, providerNote: 'BBC Cricket Live & Dispatches' },
+  { slug: 'formula-1', name: 'Formula 1', hasLiveScoreboard: true, providerNote: 'Jolpica F1 Results API & BBC F1' },
+  { slug: 'baseball', name: 'Baseball', hasLiveScoreboard: true, providerNote: 'MLB Stats API & BBC Baseball' },
+  { slug: 'ice-hockey', name: 'Ice Hockey', hasLiveScoreboard: true, providerNote: 'NHL Live Scoreboard & BBC Ice Hockey' },
   { slug: 'rugby', name: 'Rugby', hasLiveScoreboard: false, providerNote: 'BBC Rugby Union' },
-  { slug: 'baseball', name: 'Baseball', hasLiveScoreboard: true, providerNote: 'MLB Stats API' },
   { slug: 'american-football', name: 'American Football', hasLiveScoreboard: false, providerNote: 'BBC American Football' },
-  { slug: 'ice-hockey', name: 'Ice Hockey', hasLiveScoreboard: true, providerNote: 'NHL Live Scoreboard' },
   { slug: 'boxing', name: 'Boxing', hasLiveScoreboard: false, providerNote: 'BBC Boxing' },
   { slug: 'athletics', name: 'Athletics', hasLiveScoreboard: false, providerNote: 'BBC Athletics' },
-  { slug: 'badminton', name: 'Badminton', hasLiveScoreboard: false, providerNote: 'Global Wires' },
-  { slug: 'table-tennis', name: 'Table Tennis', hasLiveScoreboard: false, providerNote: 'Global Wires' },
-  { slug: 'handball', name: 'Handball', hasLiveScoreboard: false, providerNote: 'Global Wires' },
-  { slug: 'formula-1', name: 'Formula 1', hasLiveScoreboard: true, providerNote: 'Jolpica F1 Results API' },
-  { slug: 'motorsport', name: 'Motorsport', hasLiveScoreboard: false, providerNote: 'BBC Motorsport' },
   { slug: 'golf', name: 'Golf', hasLiveScoreboard: false, providerNote: 'BBC Golf' },
-  { slug: 'swimming', name: 'Swimming', hasLiveScoreboard: false, providerNote: 'BBC Swimming' },
   { slug: 'cycling', name: 'Cycling', hasLiveScoreboard: false, providerNote: 'BBC Cycling' },
+  { slug: 'swimming', name: 'Swimming', hasLiveScoreboard: false, providerNote: 'BBC Swimming' },
+  { slug: 'volleyball', name: 'Volleyball', hasLiveScoreboard: false, providerNote: 'BBC & Global Sport Wires' },
+  { slug: 'badminton', name: 'Badminton', hasLiveScoreboard: false, providerNote: 'BBC & Global Sport Wires' },
+  { slug: 'table-tennis', name: 'Table Tennis', hasLiveScoreboard: false, providerNote: 'BBC & Global Sport Wires' },
+  { slug: 'handball', name: 'Handball', hasLiveScoreboard: false, providerNote: 'BBC & Global Sport Wires' },
+  { slug: 'motorsport', name: 'Motorsport', hasLiveScoreboard: false, providerNote: 'BBC Motorsport & F1 Feed' },
   { slug: 'esports', name: 'Esports', hasLiveScoreboard: false, providerNote: 'Global Esports Dispatches' },
-  { slug: 'other', name: 'Other Sports', hasLiveScoreboard: false, providerNote: 'BBC Sport Headlines' },
+  { slug: 'other', name: 'Other Sports', hasLiveScoreboard: false, providerNote: 'BBC Sport All Headlines' },
 ];
+
+const SPORT_RSS_MAP: Record<string, string> = {
+  football: 'https://feeds.bbci.co.uk/sport/football/rss.xml',
+  basketball: 'https://feeds.bbci.co.uk/sport/basketball/rss.xml',
+  tennis: 'https://feeds.bbci.co.uk/sport/tennis/rss.xml',
+  cricket: 'https://feeds.bbci.co.uk/sport/cricket/rss.xml',
+  rugby: 'https://feeds.bbci.co.uk/sport/rugby-union/rss.xml',
+  'formula-1': 'https://feeds.bbci.co.uk/sport/formula1/rss.xml',
+  motorsport: 'https://feeds.bbci.co.uk/sport/formula1/rss.xml',
+  golf: 'https://feeds.bbci.co.uk/sport/golf/rss.xml',
+  boxing: 'https://feeds.bbci.co.uk/sport/boxing/rss.xml',
+  athletics: 'https://feeds.bbci.co.uk/sport/athletics/rss.xml',
+  cycling: 'https://feeds.bbci.co.uk/sport/cycling/rss.xml',
+  swimming: 'https://feeds.bbci.co.uk/sport/swimming/rss.xml',
+  'american-football': 'https://feeds.bbci.co.uk/sport/american-football/rss.xml',
+  'ice-hockey': 'https://feeds.bbci.co.uk/sport/ice-hockey/rss.xml',
+  baseball: 'https://feeds.bbci.co.uk/sport/baseball/rss.xml',
+  volleyball: 'https://feeds.bbci.co.uk/sport/rss.xml',
+  badminton: 'https://feeds.bbci.co.uk/sport/rss.xml',
+  'table-tennis': 'https://feeds.bbci.co.uk/sport/rss.xml',
+  handball: 'https://feeds.bbci.co.uk/sport/rss.xml',
+  esports: 'https://feeds.bbci.co.uk/news/technology/rss.xml',
+  other: 'https://feeds.bbci.co.uk/sport/rss.xml',
+};
 
 function formatUtcDate(d: Date): string {
   return d.toISOString().slice(0, 10);
+}
+
+function addDaysUtc(isoDate: string, delta: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return formatUtcDate(d);
 }
 
 function inferLeagueSlug(leagueName: string): { slug: string; country: string } {
@@ -104,61 +160,150 @@ function inferLeagueSlug(leagueName: string): { slug: string; country: string } 
   if (l.includes('europa league')) return { slug: 'uel', country: 'Europe' };
   if (l.includes('caf') || l.includes('africa')) return { slug: 'caf', country: 'Africa' };
   if (l.includes('ethiopia')) return { slug: 'ethiopia', country: 'Ethiopia' };
-  if (l.includes('world cup') || l.includes('international')) return { slug: 'international', country: 'International' };
+  if (l.includes('world cup') || l.includes('international') || l.includes('nations league') || l.includes('friendly')) return { slug: 'international', country: 'International' };
   return { slug: 'other', country: 'Global' };
+}
+
+interface BbcActionItem {
+  playerName?: string;
+  actionType?: string;
+  actions?: Array<{
+    type?: string;
+    timeLabel?: { value?: string };
+  }>;
+}
+
+interface BbcTeam {
+  id?: string;
+  fullName?: string;
+  shortName?: string;
+  score?: string | number;
+  scoreUnconfirmed?: string | number;
+  runningScores?: { halftime?: string | number; fulltime?: string | number };
+  actions?: BbcActionItem[];
+}
+
+interface BbcEvent {
+  id?: string;
+  status?: string;
+  startDateTime?: string;
+  eventGroupingLabel?: string;
+  home?: BbcTeam;
+  away?: BbcTeam;
+  periodLabel?: { value?: string };
+  statusComment?: { value?: string };
+  tournament?: { disambiguatedName?: string; name?: string };
+  stage?: { name?: string };
+  onwardJourneyLink?: string;
+  time?: { displayTimeUK?: string };
+}
+
+function parseBbcActions(actions: BbcActionItem[] | undefined, side: 'home' | 'away'): MatchEvent[] {
+  if (!Array.isArray(actions)) return [];
+  const out: MatchEvent[] = [];
+  for (const grp of actions) {
+    const player = (grp.playerName || '').trim();
+    if (!player) continue;
+    for (const act of grp.actions ?? []) {
+      const minute = (act.timeLabel?.value || '').trim() || '•';
+      const rawType = (act.type || grp.actionType || '').toLowerCase();
+      let type: MatchEvent['type'] = 'goal';
+      if (rawType.includes('red')) type = 'red_card';
+      else if (rawType.includes('own')) type = 'own_goal';
+      else if (rawType.includes('pen')) type = 'penalty';
+      out.push({ team: side, player, minute, type });
+    }
+  }
+  return out;
 }
 
 async function fetchBbcSportMatches(urn: string, sportName: string, dateStr: string, todayStr: string): Promise<FootballMatch[]> {
   const url = `https://web-cdn.api.bbci.co.uk/wc-poll-data/container/sport-data-scores-fixtures?selectedEndDate=${dateStr}&selectedStartDate=${dateStr}&todayDate=${todayStr}&urn=${encodeURIComponent(urn)}`;
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; YOURSNWEWS/1.0)', Accept: 'application/json' },
+      signal: AbortSignal.timeout(8000),
+    });
     if (!res.ok) return [];
     const data = (await res.json()) as {
       eventGroups?: Array<{
         displayLabel?: string;
-        secondaryGroups?: Array<{ displayLabel?: string; events?: Array<Record<string, unknown>> }>;
+        secondaryGroups?: Array<{ displayLabel?: string; events?: BbcEvent[] }>;
       }>;
     };
+
     const out: FootballMatch[] = [];
-    for (const g of data.eventGroups ?? []) {
-      for (const sec of g.secondaryGroups ?? []) {
+    for (const group of data.eventGroups ?? []) {
+      const groupTitle = group.displayLabel || sportName;
+      for (const sec of group.secondaryGroups ?? []) {
+        const secStage = sec.displayLabel || '';
         for (const ev of sec.events ?? []) {
-          const home = ev.home as { id?: string; fullName?: string; shortName?: string; score?: string | number } | undefined;
-          const away = ev.away as { id?: string; fullName?: string; shortName?: string; score?: string | number } | undefined;
-          const id = typeof ev.id === 'string' ? ev.id : '';
-          if (!id || !home?.fullName || !away?.fullName) continue;
-          const rawStatus = String(ev.status || '').toLowerCase();
-          const status: MatchStatus = rawStatus.includes('post') ? 'completed' : rawStatus.includes('mid') || rawStatus.includes('live') ? 'live' : 'upcoming';
-          const tournament = ev.tournament as { disambiguatedName?: string; name?: string } | undefined;
-          const leagueName = tournament?.disambiguatedName || tournament?.name || g.displayLabel || sportName;
+          if (!ev.id || !ev.home?.fullName || !ev.away?.fullName) continue;
+          const s = (ev.status || '').toLowerCase();
+          let status: MatchStatus = 'upcoming';
+          if (s.includes('post')) status = 'completed';
+          else if (s.includes('mid') || s.includes('live') || s.includes('inplay')) status = 'live';
+
+          const parseScore = (t?: BbcTeam): number | null => {
+            if (status === 'upcoming') return null;
+            const val = t?.score ?? t?.scoreUnconfirmed;
+            if (val === undefined || val === null || val === '') return null;
+            const n = Number(val);
+            return Number.isFinite(n) ? n : null;
+          };
+
+          const leagueName = ev.tournament?.disambiguatedName || ev.tournament?.name || groupTitle;
           const { slug, country } = inferLeagueSlug(leagueName);
+          const htHome = ev.home.runningScores?.halftime !== undefined ? Number(ev.home.runningScores.halftime) : null;
+          const htAway = ev.away.runningScores?.halftime !== undefined ? Number(ev.away.runningScores.halftime) : null;
+
+          const events = [
+            ...parseBbcActions(ev.home.actions, 'home'),
+            ...parseBbcActions(ev.away.actions, 'away'),
+          ].sort((a, b) => parseInt(a.minute, 10) - parseInt(b.minute, 10));
+
+          const stats: Array<{ label: string; home: string; away: string }> = [];
+          if (htHome !== null && htAway !== null && Number.isFinite(htHome) && Number.isFinite(htAway)) {
+            stats.push({ label: 'Halftime Score', home: String(htHome), away: String(htAway) });
+          }
+          const homeGoalsCount = events.filter((e) => e.team === 'home' && e.type !== 'red_card').length;
+          const awayGoalsCount = events.filter((e) => e.team === 'away' && e.type !== 'red_card').length;
+          if (events.length > 0) {
+            stats.push({ label: 'Recorded Goal Events', home: String(homeGoalsCount), away: String(awayGoalsCount) });
+          }
+
           out.push({
-            id,
+            id: ev.id,
             sport: sportName,
             league: leagueName,
             leagueSlug: slug,
-            stage: sec.displayLabel || '',
-            country,
+            stage: ev.stage?.name || secStage,
+            country: ev.eventGroupingLabel?.split(' - ')[0] || country,
             status,
-            statusLabel: status === 'live' ? 'LIVE' : status === 'completed' ? 'FT' : 'Scheduled',
-            kickoffIso: String(ev.startDateTime || `${dateStr}T12:00:00Z`),
+            statusLabel:
+              ev.periodLabel?.value ||
+              ev.statusComment?.value ||
+              (status === 'upcoming' ? (ev.time?.displayTimeUK ? `${ev.time.displayTimeUK} UTC` : 'Scheduled') : status === 'completed' ? 'FT' : 'LIVE'),
+            kickoffIso: ev.startDateTime || `${dateStr}T12:00:00Z`,
             homeTeam: {
-              id: home.id || home.fullName,
-              name: home.fullName,
-              shortName: home.shortName || home.fullName,
+              id: ev.home.id || ev.home.fullName.toLowerCase().replace(/\s+/g, '-'),
+              name: ev.home.fullName,
+              shortName: ev.home.shortName || ev.home.fullName,
               logoUrl: null,
-              score: status === 'upcoming' || home.score === undefined ? null : Number(home.score),
+              score: parseScore(ev.home),
+              halftimeScore: Number.isFinite(htHome) ? htHome : null,
             },
             awayTeam: {
-              id: away.id || away.fullName,
-              name: away.fullName,
-              shortName: away.shortName || away.fullName,
+              id: ev.away.id || ev.away.fullName.toLowerCase().replace(/\s+/g, '-'),
+              name: ev.away.fullName,
+              shortName: ev.away.shortName || ev.away.fullName,
               logoUrl: null,
-              score: status === 'upcoming' || away.score === undefined ? null : Number(away.score),
+              score: parseScore(ev.away),
+              halftimeScore: Number.isFinite(htAway) ? htAway : null,
             },
-            events: [],
-            stats: [],
-            matchUrl: typeof ev.onwardJourneyLink === 'string' ? `https://www.bbc.com${ev.onwardJourneyLink}` : null,
+            events,
+            stats,
+            matchUrl: ev.onwardJourneyLink ? `https://www.bbc.com${ev.onwardJourneyLink}` : null,
           });
         }
       }
@@ -169,25 +314,223 @@ async function fetchBbcSportMatches(urn: string, sportName: string, dateStr: str
   }
 }
 
-export async function getFootballMatches(options: { date?: string; leagueSlug?: string; filter?: string }) {
+async function fetchOpenLigaDbMatches(): Promise<FootballMatch[]> {
+  try {
+    const res = await fetch('https://api.openligadb.de/getmatchdata/bl1', { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return [];
+    const data = (await res.json()) as Array<{
+      matchID: number;
+      leagueName?: string;
+      matchDateTimeUTC?: string;
+      matchIsFinished?: boolean;
+      group?: { groupName?: string };
+      team1?: { teamId?: number; teamName?: string; shortName?: string; teamIconUrl?: string };
+      team2?: { teamId?: number; teamName?: string; shortName?: string; teamIconUrl?: string };
+      matchResults?: Array<{ resultTypeID?: number; pointsTeam1?: number; pointsTeam2?: number }>;
+      goals?: Array<{ scoreTeam1?: number; scoreTeam2?: number; matchMinute?: number; goalGetterName?: string; isPenalty?: boolean; isOwnGoal?: boolean }>;
+    }>;
+    if (!Array.isArray(data)) return [];
+    const nowMs = Date.now();
+    return data.slice(0, 12).map((m) => {
+      const kickoff = m.matchDateTimeUTC || new Date().toISOString();
+      const kickoffMs = new Date(kickoff).getTime();
+      const finished = Boolean(m.matchIsFinished);
+      const isLive = !finished && kickoffMs <= nowMs && nowMs - kickoffMs < 2.5 * 3_600_000;
+      const status: MatchStatus = finished ? 'completed' : isLive ? 'live' : 'upcoming';
+      const finalRes = m.matchResults?.find((r) => r.resultTypeID === 2) || m.matchResults?.[m.matchResults.length - 1];
+      const htRes = m.matchResults?.find((r) => r.resultTypeID === 1);
+
+      const events: MatchEvent[] = [];
+      let p1 = 0;
+      let p2 = 0;
+      for (const g of m.goals ?? []) {
+        const s1 = g.scoreTeam1 ?? p1;
+        const s2 = g.scoreTeam2 ?? p2;
+        const team: 'home' | 'away' = s1 > p1 ? 'home' : 'away';
+        p1 = s1;
+        p2 = s2;
+        events.push({
+          team,
+          player: g.goalGetterName || 'Goal',
+          minute: g.matchMinute ? `${g.matchMinute}'` : '•',
+          type: g.isOwnGoal ? 'own_goal' : g.isPenalty ? 'penalty' : 'goal',
+        });
+      }
+
+      const stats: Array<{ label: string; home: string; away: string }> = [];
+      if (htRes && htRes.pointsTeam1 !== undefined && htRes.pointsTeam2 !== undefined) {
+        stats.push({ label: 'Halftime Score', home: String(htRes.pointsTeam1), away: String(htRes.pointsTeam2) });
+      }
+
+      return {
+        id: `oldb_${m.matchID}`,
+        sport: 'Football',
+        league: m.leagueName || 'Bundesliga',
+        leagueSlug: 'bundesliga',
+        stage: m.group?.groupName || '',
+        country: 'Germany',
+        status,
+        statusLabel: finished ? 'FT' : isLive ? `${Math.max(1, Math.min(90, Math.round((nowMs - kickoffMs) / 60_000)))}'` : `${kickoff.slice(11, 16)} UTC`,
+        kickoffIso: kickoff,
+        homeTeam: {
+          id: `oldb_t_${m.team1?.teamId ?? 'h'}`,
+          name: m.team1?.teamName || 'Home',
+          shortName: m.team1?.shortName || m.team1?.teamName || 'Home',
+          logoUrl: m.team1?.teamIconUrl || null,
+          score: status === 'upcoming' ? null : finalRes?.pointsTeam1 ?? p1,
+        },
+        awayTeam: {
+          id: `oldb_t_${m.team2?.teamId ?? 'a'}`,
+          name: m.team2?.teamName || 'Away',
+          shortName: m.team2?.shortName || m.team2?.teamName || 'Away',
+          logoUrl: m.team2?.teamIconUrl || null,
+          score: status === 'upcoming' ? null : finalRes?.pointsTeam2 ?? p2,
+        },
+        events,
+        stats,
+        matchUrl: 'https://www.bundesliga.com/',
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function getFootballMatches(
+  options: { date?: string; leagueSlug?: string; filter?: string; force?: boolean },
+  env?: { CACHE?: KVNamespace }
+) {
   const todayStr = formatUtcDate(new Date());
   const dateStr = options.date && /^\d{4}-\d{2}-\d{2}$/.test(options.date) ? options.date : todayStr;
-  let matches = await fetchBbcSportMatches('urn:bbc:sportsdata:football:tournament-collection:collated', 'Football', dateStr, todayStr);
+  const cacheKey = `football:${dateStr}`;
+  let matches: FootballMatch[] | null = null;
+  const provider = 'BBC Sport Live & OpenLigaDB';
+
+  if (!options.force && env?.CACHE) {
+    try {
+      const cached = await env.CACHE.get(cacheKey, 'json') as FootballMatch[] | null;
+      if (Array.isArray(cached)) matches = cached;
+    } catch {
+      // ignore KV error
+    }
+  }
+
+  if (!matches) {
+    const [todayM, yestM, tomM, bl1M] = await Promise.all([
+      fetchBbcSportMatches('urn:bbc:sportsdata:football:tournament-collection:collated', 'Football', dateStr, todayStr),
+      fetchBbcSportMatches('urn:bbc:sportsdata:football:tournament-collection:collated', 'Football', addDaysUtc(dateStr, -1), todayStr),
+      fetchBbcSportMatches('urn:bbc:sportsdata:football:tournament-collection:collated', 'Football', addDaysUtc(dateStr, 1), todayStr),
+      fetchOpenLigaDbMatches(),
+    ]);
+
+    const dedup = new Map<string, FootballMatch>();
+    for (const m of [...todayM, ...yestM, ...tomM, ...bl1M]) {
+      if (!dedup.has(m.id)) dedup.set(m.id, m);
+    }
+    matches = Array.from(dedup.values());
+
+    const prio: Record<MatchStatus, number> = { live: 0, upcoming: 1, completed: 2 };
+    matches.sort((a, b) => {
+      if (prio[a.status] !== prio[b.status]) return prio[a.status] - prio[b.status];
+      return a.status === 'completed'
+        ? new Date(b.kickoffIso).getTime() - new Date(a.kickoffIso).getTime()
+        : new Date(a.kickoffIso).getTime() - new Date(b.kickoffIso).getTime();
+    });
+
+    if (env?.CACHE && matches.length > 0) {
+      await env.CACHE.put(cacheKey, JSON.stringify(matches), { expirationTtl: 60 }).catch(() => {});
+    }
+  }
+
+  let scoped = matches;
   if (options.leagueSlug && options.leagueSlug !== 'all') {
-    matches = matches.filter((m) => m.leagueSlug === options.leagueSlug);
+    scoped = scoped.filter((m) => m.leagueSlug === options.leagueSlug);
   }
   const counts = {
-    live: matches.filter((m) => m.status === 'live').length,
-    upcoming: matches.filter((m) => m.status === 'upcoming').length,
-    completed: matches.filter((m) => m.status === 'completed').length,
+    live: scoped.filter((m) => m.status === 'live').length,
+    upcoming: scoped.filter((m) => m.status === 'upcoming').length,
+    completed: scoped.filter((m) => m.status === 'completed').length,
   };
   if (options.filter === 'live' || options.filter === 'upcoming' || options.filter === 'completed') {
-    matches = matches.filter((m) => m.status === options.filter);
+    scoped = scoped.filter((m) => m.status === options.filter);
   }
-  return { matches, provider: 'BBC Sport Live & OpenLigaDB', fetchedAt: new Date().toISOString(), date: dateStr, counts };
+
+  return {
+    matches: scoped,
+    provider,
+    fetchedAt: new Date().toISOString(),
+    date: dateStr,
+    counts,
+  };
 }
 
 export async function getFootballStandings(leagueSlug: string, fbKey?: string): Promise<StandingsResponse> {
+  const footballDataMap: Record<string, { code: string; name: string }> = {
+    'premier-league': { code: 'PL', name: 'Premier League' },
+    'la-liga': { code: 'PD', name: 'La Liga' },
+    bundesliga: { code: 'BL1', name: 'Bundesliga' },
+    'serie-a': { code: 'SA', name: 'Serie A' },
+    'ligue-1': { code: 'FL1', name: 'Ligue 1' },
+    ucl: { code: 'CL', name: 'UEFA Champions League' },
+  };
+  const fdEntry = footballDataMap[leagueSlug];
+
+  if (fbKey?.trim() && fdEntry) {
+    try {
+      const res = await fetch(`https://api.football-data.org/v4/competitions/${fdEntry.code}/standings`, {
+        headers: { 'X-Auth-Token': fbKey.trim() },
+        signal: AbortSignal.timeout(7000),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          season?: { startDate?: string };
+          standings?: Array<{
+            table?: Array<{
+              position: number;
+              team: { id: number; name: string; shortName?: string; crest?: string };
+              playedGames: number;
+              won: number;
+              draw: number;
+              lost: number;
+              goalsFor: number;
+              goalsAgainst: number;
+              goalDifference: number;
+              points: number;
+            }>;
+          }>;
+        };
+        const table = json.standings?.[0]?.table ?? [];
+        if (table.length > 0) {
+          return {
+            leagueSlug,
+            leagueName: fdEntry.name,
+            season: json.season?.startDate?.slice(0, 4) || '2026',
+            provider: 'Football-Data.org v4',
+            available: true,
+            rows: table.map((r) => ({
+              position: r.position,
+              teamId: String(r.team.id),
+              teamName: r.team.name,
+              shortName: r.team.shortName || r.team.name,
+              logoUrl: r.team.crest || null,
+              played: r.playedGames,
+              won: r.won,
+              drawn: r.draw,
+              lost: r.lost,
+              goalsFor: r.goalsFor,
+              goalsAgainst: r.goalsAgainst,
+              goalDiff: r.goalDifference,
+              points: r.points,
+            })),
+            fetchedAt: new Date().toISOString(),
+          };
+        }
+      }
+    } catch {
+      // fall through
+    }
+  }
+
   if (leagueSlug === 'bundesliga') {
     try {
       const res = await fetch('https://api.openligadb.de/getbltable/bl1/2026', { signal: AbortSignal.timeout(6000) });
@@ -217,33 +560,147 @@ export async function getFootballStandings(leagueSlug: string, fbKey?: string): 
 
   return {
     leagueSlug,
-    leagueName: leagueSlug.toUpperCase(),
+    leagueName: fdEntry?.name || leagueSlug.toUpperCase(),
     season: '2026/27',
-    provider: fbKey ? 'Football-Data.org v4' : 'Provider Key Required',
+    provider: 'Provider Key Required for This Table',
     available: false,
-    message: 'Add FOOTBALL_DATA_API_KEY via `wrangler secret put FOOTBALL_DATA_API_KEY` to unlock additional league tables.',
+    message: 'Live Bundesliga standings work out-of-the-box via OpenLigaDB. Add FOOTBALL_DATA_API_KEY via `wrangler secret put FOOTBALL_DATA_API_KEY` to unlock additional league tables.',
     rows: [],
     fetchedAt: new Date().toISOString(),
   };
 }
 
-export async function getSportCenter(slug: string) {
+function decodeSportEntities(input: string): string {
+  return input
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function fetchSportRssDispatches(sportSlug: string, sportName: string): Promise<SportFeedItem[]> {
+  const url = SPORT_RSS_MAP[sportSlug] || SPORT_RSS_MAP.other;
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; YOURSNWEWS/1.0)' },
+      signal: AbortSignal.timeout(7000),
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? [];
+    return items.slice(0, 12).map((blk, idx) => {
+      const title = decodeSportEntities(blk.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '');
+      const desc = decodeSportEntities(blk.match(/<description[^>]*>([\s\S]*?)<\/description>/i)?.[1] || '');
+      const rawLink = (blk.match(/<link[^>]*>([\s\S]*?)<\/link>/i)?.[1] || '').trim();
+      let safeLink = 'https://www.bbc.com/sport';
+      try {
+        const parsed = new URL(rawLink);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+          safeLink = parsed.href;
+        }
+      } catch {
+        // fallback
+      }
+      const pubDate = (blk.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] || '').trim();
+      const iso = pubDate && !Number.isNaN(new Date(pubDate).getTime()) ? new Date(pubDate).toISOString() : new Date().toISOString();
+      return {
+        id: `sp_${sportSlug}_${idx}_${safeLink.slice(-8)}`,
+        sport: sportName,
+        title: title || `${sportName} Update`,
+        summary: desc || title,
+        url: safeLink,
+        publishedAt: iso,
+        sourceName: 'BBC Sport',
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function getSportCenter(slug: string, env?: { CACHE?: KVNamespace }): Promise<SportCenterResponse> {
   const def = SUPPORTED_SPORTS.find((s) => s.slug === slug) || SUPPORTED_SPORTS[SUPPORTED_SPORTS.length - 1];
   const todayStr = formatUtcDate(new Date());
+  const dispatches = await fetchSportRssDispatches(def.slug, def.name);
   let matches: FootballMatch[] = [];
   let standingsOrResults: Array<{ position: string; name: string; detail: string; metric: string }> = [];
   let liveAvailable = false;
-  let availabilityMessage = `Live score feeds for ${def.name} require a connected ${def.name} API key. Showing verified ${def.name} dispatches.`;
+  let availabilityMessage = `Live score feeds for ${def.name} require a connected ${def.name} provider API key. Showing verified real-time ${def.name} dispatches below.`;
 
   if (def.slug === 'football') {
-    const fb = await getFootballMatches({ date: todayStr });
+    const fb = await getFootballMatches({ date: todayStr }, env);
     matches = fb.matches;
     liveAvailable = true;
-    availabilityMessage = `Real-time football scores powered by ${fb.provider}.`;
+    availabilityMessage = `Real-time football scores and fixtures powered by ${fb.provider}.`;
   } else if (def.slug === 'cricket') {
     matches = await fetchBbcSportMatches('urn:bbc:sportsdata:cricket:tournament-collection:collated', 'Cricket', todayStr, todayStr);
     liveAvailable = true;
-    availabilityMessage = 'BBC Cricket Live connected.';
+    availabilityMessage =
+      matches.length > 0
+        ? 'Real-time cricket scores and fixtures powered by BBC Sport Cricket.'
+        : 'BBC Cricket live scoreboard connected (no matches scheduled at this exact moment).';
+  } else if (def.slug === 'baseball') {
+    try {
+      const res = await fetch(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&date=${todayStr}`, { signal: AbortSignal.timeout(6000) });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          dates?: Array<{
+            games?: Array<{
+              gamePk: number;
+              gameDate: string;
+              status?: { abstractGameState?: string; detailedState?: string };
+              teams?: {
+                away?: { team?: { id: number; name: string }; score?: number };
+                home?: { team?: { id: number; name: string }; score?: number };
+              };
+            }>;
+          }>;
+        };
+        const games = json.dates?.[0]?.games ?? [];
+        matches = games.slice(0, 15).map((g) => {
+          const st = (g.status?.abstractGameState || '').toLowerCase();
+          const status: MatchStatus = st === 'live' ? 'live' : st === 'final' ? 'completed' : 'upcoming';
+          return {
+            id: `mlb_${g.gamePk}`,
+            sport: 'Baseball',
+            league: 'MLB',
+            leagueSlug: 'mlb',
+            stage: g.status?.detailedState || '',
+            country: 'USA',
+            status,
+            statusLabel: g.status?.detailedState || status.toUpperCase(),
+            kickoffIso: g.gameDate,
+            homeTeam: {
+              id: `mlb_t_${g.teams?.home?.team?.id ?? 'h'}`,
+              name: g.teams?.home?.team?.name || 'Home',
+              shortName: g.teams?.home?.team?.name || 'Home',
+              logoUrl: null,
+              score: status === 'upcoming' ? null : g.teams?.home?.score ?? 0,
+            },
+            awayTeam: {
+              id: `mlb_t_${g.teams?.away?.team?.id ?? 'a'}`,
+              name: g.teams?.away?.team?.name || 'Away',
+              shortName: g.teams?.away?.team?.name || 'Away',
+              logoUrl: null,
+              score: status === 'upcoming' ? null : g.teams?.away?.score ?? 0,
+            },
+            events: [],
+            stats: [],
+            matchUrl: 'https://www.mlb.com/scores',
+          };
+        });
+        liveAvailable = true;
+        availabilityMessage =
+          matches.length > 0
+            ? 'Live MLB Baseball scoreboard connected.'
+            : 'MLB Stats API connected (no MLB games scheduled on today’s off-season date).';
+      }
+    } catch { /* ignore */ }
   } else if (def.slug === 'formula-1') {
     try {
       const res = await fetch('https://api.jolpi.ca/ergast/f1/current/last/results.json', { signal: AbortSignal.timeout(7000) });
@@ -258,8 +715,57 @@ export async function getSportCenter(slug: string) {
             metric: r.Time?.time || r.status || '',
           }));
           liveAvailable = true;
-          availabilityMessage = `Latest Formula 1 race classification: ${race.raceName} (${race.date}).`;
+          availabilityMessage = `Latest official Formula 1 race classification: ${race.raceName} (${race.date}).`;
         }
+      }
+    } catch { /* ignore */ }
+  } else if (def.slug === 'ice-hockey') {
+    try {
+      const res = await fetch('https://api-web.nhle.com/v1/score/now', { signal: AbortSignal.timeout(6000) });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          games?: Array<{
+            id: number;
+            startTimeUTC: string;
+            gameState?: string;
+            homeTeam?: { id: number; name?: { default?: string }; abbrev?: string; score?: number };
+            awayTeam?: { id: number; name?: { default?: string }; abbrev?: string; score?: number };
+          }>;
+        };
+        matches = (json.games ?? []).slice(0, 15).map((g) => {
+          const st = (g.gameState || '').toUpperCase();
+          const status: MatchStatus = st === 'LIVE' || st === 'CRIT' ? 'live' : st === 'OFF' || st === 'FINAL' ? 'completed' : 'upcoming';
+          return {
+            id: `nhl_${g.id}`,
+            sport: 'Ice Hockey',
+            league: 'NHL',
+            leagueSlug: 'nhl',
+            stage: st,
+            country: 'North America',
+            status,
+            statusLabel: status === 'upcoming' ? g.startTimeUTC.slice(11, 16) + ' UTC' : st,
+            kickoffIso: g.startTimeUTC,
+            homeTeam: {
+              id: `nhl_t_${g.homeTeam?.id ?? 'h'}`,
+              name: g.homeTeam?.name?.default || g.homeTeam?.abbrev || 'Home',
+              shortName: g.homeTeam?.abbrev || 'Home',
+              logoUrl: null,
+              score: status === 'upcoming' ? null : g.homeTeam?.score ?? 0,
+            },
+            awayTeam: {
+              id: `nhl_t_${g.awayTeam?.id ?? 'a'}`,
+              name: g.awayTeam?.name?.default || g.awayTeam?.abbrev || 'Away',
+              shortName: g.awayTeam?.abbrev || 'Away',
+              logoUrl: null,
+              score: status === 'upcoming' ? null : g.awayTeam?.score ?? 0,
+            },
+            events: [],
+            stats: [],
+            matchUrl: 'https://www.nhl.com/scores',
+          };
+        });
+        liveAvailable = true;
+        availabilityMessage = 'NHL real-time Ice Hockey scoreboard connected.';
       }
     } catch { /* ignore */ }
   }
@@ -268,7 +774,7 @@ export async function getSportCenter(slug: string) {
     sport: def,
     matches,
     standingsOrResults,
-    dispatches: [],
+    dispatches,
     liveAvailable,
     availabilityMessage,
     provider: def.providerNote,
