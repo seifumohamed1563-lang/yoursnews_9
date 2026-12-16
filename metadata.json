@@ -1,0 +1,6 @@
+{
+  "name": "Velo",
+  "description": "Global mobile-first short-video social platform with vertical snap feed, category channels, and creator tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

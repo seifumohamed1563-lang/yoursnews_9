@@ -1,0 +1,42 @@
+{
+  "name": "yoursnwews",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "YOURSNWEWS — The World. Live. In One Place. Complete Global News & All-Sports PWA for Node.js/Express and Cloudflare Workers, D1, and KV.",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "start": "NODE_ENV=production tsx server.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "tsc --noEmit",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:db:local": "wrangler d1 migrations apply yoursnwews-db --local",
+    "cf:db:remote": "wrangler d1 migrations apply yoursnwews-db --remote",
+    "cf:deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "dashjs": "^5.3.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.21.2",
+    "hls.js": "^1.7.5",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250401.0",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.2",
+    "wrangler": "^4.0.0"
+  }
+}

@@ -1,0 +1,102 @@
+import type { NewsCategory, NewsRegion, SportDefinition } from '../types';
+
+export const NEWS_REGIONS: Array<{ id: NewsRegion; label: string }> = [
+  { id: 'all', label: 'All Regions' },
+  { id: 'ethiopia', label: 'Ethiopia' },
+  { id: 'east-africa', label: 'East Africa' },
+  { id: 'west-africa', label: 'West Africa' },
+  { id: 'north-africa', label: 'North Africa' },
+  { id: 'southern-africa', label: 'Southern Africa' },
+  { id: 'europe', label: 'Europe' },
+  { id: 'asia', label: 'Asia' },
+  { id: 'middle-east', label: 'Middle East' },
+  { id: 'north-america', label: 'North America' },
+  { id: 'south-america', label: 'South America' },
+  { id: 'oceania', label: 'Oceania' },
+];
+
+export const NEWS_CATEGORIES: Array<{ id: NewsCategory; label: string }> = [
+  { id: 'all', label: 'All Stories' },
+  { id: 'breaking', label: 'Breaking News' },
+  { id: 'world', label: 'World News' },
+  { id: 'politics', label: 'Politics' },
+  { id: 'business', label: 'Business' },
+  { id: 'technology', label: 'Technology' },
+  { id: 'science', label: 'Science' },
+  { id: 'education', label: 'Education' },
+  { id: 'health', label: 'Health' },
+  { id: 'economy', label: 'Economy' },
+  { id: 'entertainment', label: 'Entertainment' },
+  { id: 'environment', label: 'Environment' },
+  { id: 'sports', label: 'Sports' },
+  { id: 'culture', label: 'Culture' },
+];
+
+export const COUNTRY_OPTIONS: Array<{ code: string; label: string; region: NewsRegion }> = [
+  { code: 'GLOBAL', label: 'Global (Worldwide)', region: 'all' },
+  { code: 'ET', label: 'Ethiopia', region: 'ethiopia' },
+  { code: 'KE', label: 'Kenya', region: 'east-africa' },
+  { code: 'NG', label: 'Nigeria', region: 'west-africa' },
+  { code: 'GH', label: 'Ghana', region: 'west-africa' },
+  { code: 'EG', label: 'Egypt', region: 'north-africa' },
+  { code: 'ZA', label: 'South Africa', region: 'southern-africa' },
+  { code: 'GB', label: 'United Kingdom', region: 'europe' },
+  { code: 'FR', label: 'France', region: 'europe' },
+  { code: 'DE', label: 'Germany', region: 'europe' },
+  { code: 'ES', label: 'Spain', region: 'europe' },
+  { code: 'IT', label: 'Italy', region: 'europe' },
+  { code: 'US', label: 'United States', region: 'north-america' },
+  { code: 'CA', label: 'Canada', region: 'north-america' },
+  { code: 'BR', label: 'Brazil', region: 'south-america' },
+  { code: 'AE', label: 'United Arab Emirates', region: 'middle-east' },
+  { code: 'IN', label: 'India', region: 'asia' },
+  { code: 'JP', label: 'Japan', region: 'asia' },
+  { code: 'AU', label: 'Australia', region: 'oceania' },
+];
+
+export const LANGUAGE_OPTIONS: Array<{ code: string; label: string; native: string }> = [
+  { code: 'en', label: 'English', native: 'English' },
+  { code: 'fr', label: 'French', native: 'Français' },
+  { code: 'es', label: 'Spanish', native: 'Español' },
+  { code: 'ar', label: 'Arabic', native: 'العربية' },
+  { code: 'de', label: 'German', native: 'Deutsch' },
+  { code: 'pt', label: 'Portuguese', native: 'Português' },
+];
+
+export const FOOTBALL_LEAGUES: Array<{ slug: string; label: string; country: string }> = [
+  { slug: 'all', label: 'All Leagues', country: 'World' },
+  { slug: 'premier-league', label: 'Premier League', country: 'England' },
+  { slug: 'la-liga', label: 'La Liga', country: 'Spain' },
+  { slug: 'bundesliga', label: 'Bundesliga', country: 'Germany' },
+  { slug: 'serie-a', label: 'Serie A', country: 'Italy' },
+  { slug: 'ligue-1', label: 'Ligue 1', country: 'France' },
+  { slug: 'ucl', label: 'UEFA Champions League', country: 'Europe' },
+  { slug: 'uel', label: 'UEFA Europa League', country: 'Europe' },
+  { slug: 'caf', label: 'CAF Competitions', country: 'Africa' },
+  { slug: 'ethiopia', label: 'Ethiopian Football', country: 'Ethiopia' },
+  { slug: 'international', label: 'International / National Teams', country: 'Global' },
+];
+
+export const ALL_SPORTS_CATALOG: SportDefinition[] = [
+  { slug: 'football', name: 'Football', hasLiveScoreboard: true, providerNote: 'BBC Sport Live & OpenLigaDB' },
+  { slug: 'basketball', name: 'Basketball', hasLiveScoreboard: false, providerNote: 'BBC Basketball + API-Sports (optional key)' },
+  { slug: 'tennis', name: 'Tennis', hasLiveScoreboard: false, providerNote: 'BBC Tennis + Sportradar (optional key)' },
+  { slug: 'volleyball', name: 'Volleyball', hasLiveScoreboard: false, providerNote: 'Global Sport Wires' },
+  { slug: 'cricket', name: 'Cricket', hasLiveScoreboard: true, providerNote: 'BBC Cricket Live' },
+  { slug: 'rugby', name: 'Rugby', hasLiveScoreboard: false, providerNote: 'BBC Rugby Union' },
+  { slug: 'baseball', name: 'Baseball', hasLiveScoreboard: true, providerNote: 'MLB Stats API & BBC Baseball' },
+  { slug: 'american-football', name: 'American Football', hasLiveScoreboard: false, providerNote: 'BBC American Football' },
+  { slug: 'ice-hockey', name: 'Ice Hockey', hasLiveScoreboard: true, providerNote: 'NHL Live Scoreboard' },
+  { slug: 'boxing', name: 'Boxing', hasLiveScoreboard: false, providerNote: 'BBC Boxing' },
+  { slug: 'athletics', name: 'Athletics', hasLiveScoreboard: false, providerNote: 'BBC Athletics' },
+  { slug: 'badminton', name: 'Badminton', hasLiveScoreboard: false, providerNote: 'Global Sport Wires' },
+  { slug: 'table-tennis', name: 'Table Tennis', hasLiveScoreboard: false, providerNote: 'Global Sport Wires' },
+  { slug: 'handball', name: 'Handball', hasLiveScoreboard: false, providerNote: 'Global Sport Wires' },
+  { slug: 'formula-1', name: 'Formula 1', hasLiveScoreboard: true, providerNote: 'Jolpica F1 Results API & BBC F1' },
+  { slug: 'motorsport', name: 'Motorsport', hasLiveScoreboard: false, providerNote: 'BBC Motorsport' },
+  { slug: 'golf', name: 'Golf', hasLiveScoreboard: false, providerNote: 'BBC Golf' },
+  { slug: 'swimming', name: 'Swimming', hasLiveScoreboard: false, providerNote: 'BBC Swimming' },
+  { slug: 'cycling', name: 'Cycling', hasLiveScoreboard: false, providerNote: 'BBC Cycling' },
+  { slug: 'esports', name: 'Esports', hasLiveScoreboard: false, providerNote: 'Global Esports Dispatches' },
+  { slug: 'other', name: 'Other Sports', hasLiveScoreboard: false, providerNote: 'BBC Sport Headlines' },
+];

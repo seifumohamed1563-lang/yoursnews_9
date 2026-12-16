@@ -1,0 +1,25 @@
+name = "yoursnwews"
+main = "worker/index.ts"
+compatibility_date = "2026-04-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+# Replace database_id after running: npx wrangler d1 create yoursnwews-db
+[[d1_databases]]
+binding = "DB"
+database_name = "yoursnwews-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Replace id after running: npx wrangler kv namespace create CACHE
+[[kv_namespaces]]
+binding = "CACHE"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[vars]
+APP_NAME = "YOURSNWEWS"
+APP_TAGLINE = "The World. Live. In One Place."
